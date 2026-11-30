@@ -1434,7 +1434,7 @@ test_mock_image_manifest if {
 
 # G43 / RA29-DIGEST-SHAPE-001: preserve trust while restoring the pinning warning.
 test_task_malformed_digest_warning if {
-	every ref in ["registry.local/task:1.0", "registry.local/task:1.0@not-a-digest", "registry.local/task:1.0@sha256:"] {
+	every ref in ["registry.local/task:1.0", "registry.local/task:1.0@not-a-digest", "registry.local/task:1.0@sha256:", "registry.local/task:1.0@x:y"] {
 		att := _rules_make_attestation([_rules_make_task("pipeline-task", ref, "task")])
 		results := trusted_task.warn with input.attestations as [att]
 			with ec.oci.image_manifests as {}

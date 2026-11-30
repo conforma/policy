@@ -79,6 +79,14 @@ func TestImageAttestationFields(t *testing.T) {
 							assertImageAttestationCode(t, r, check.code, tc.rejected, false)
 						})
 					}
+					if check.policy == "stepaction" {
+						t.Run("missing-spec", func(t *testing.T) {
+							doc := stepActionImageInput(nil, false)
+							delete(doc, "spec")
+							r := imageAttestationReport(t, check.policy, selector, doc, data, "2027-01-11T00:00:01Z")
+							assertImageAttestationCode(t, r, check.code, true, false)
+						})
+					}
 				})
 			}
 			// The CLI makes a failure effective strictly after its timestamp.
@@ -143,6 +151,7 @@ func TestImageAttestationDigestWarnings(t *testing.T) {
 						{"tag-only", tag, true},
 						{"arbitrary-suffix", tag + "@not-a-digest", true},
 						{"empty-hash", tag + "@sha256:", true},
+						{"unknown-algorithm", tag + "@x:y", true},
 						{"valid-digest", tag + "@" + digest, false},
 					} {
 						t.Run(tc.name, func(t *testing.T) {

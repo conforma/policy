@@ -47,11 +47,12 @@ deny contains result if {
 #   effective_on: 2027-01-11T00:00:00Z
 #   failure_msg: Image ref %v is missing or inaccessible
 #   solution: >-
-#     Make sure the container image used in the StepTemplate is pushed to the registry and that it
+#     Make sure the container image used in the StepAction is pushed to the registry and that it
 #     can be fetched.
 #
 deny contains result if {
-	image_ref := object.get(input.spec, "image", null)
+	spec := object.get(input, "spec", {})
+	image_ref := object.get(spec, "image", null)
 	not _image_accessible_v2(image_ref)
 
 	result := metadata.result_helper_with_term(
@@ -102,7 +103,8 @@ deny contains result if {
 #   - redhat_security
 #
 deny contains result if {
-	image_ref := object.get(input.spec, "image", null)
+	spec := object.get(input, "spec", {})
+	image_ref := object.get(spec, "image", null)
 	allowed_registry_prefixes := rule_data.get(_rule_data_key)
 	not _ref_permitted_v2(image_ref, allowed_registry_prefixes)
 

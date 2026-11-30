@@ -208,7 +208,7 @@ test_mock_image_manifest if {
 # G43 / RA03-BUNDLE-DIGEST-SHAPE-001: an allow pattern must not hide
 # the advisory when only the bundle's digest suffix becomes malformed.
 test_bundle_malformed_digest_warning if {
-	every ref in ["registry.local/task:1.0", "registry.local/task:1.0@not-a-digest", "registry.local/task:1.0@sha256:"] {
+	every ref in ["registry.local/task:1.0", "registry.local/task:1.0@not-a-digest", "registry.local/task:1.0@sha256:", "registry.local/task:1.0@x:y"] {
 		task := {"name": "task", "taskRef": {"bundle": ref}}
 		results := task_bundle.warn with input.spec.tasks as [task]
 			with ec.oci.image_manifests as {}

@@ -1766,7 +1766,7 @@ test_mock_image_manifest if {
 }
 
 test_unpinned_task_references_digest_shape if {
-	every ref in ["registry.local/task:1.0", "registry.local/task:1.0@not-a-digest", "registry.local/task:1.0@sha256:"] {
+	every ref in ["registry.local/task:1.0", "registry.local/task:1.0@not-a-digest", "registry.local/task:1.0@sha256:", "registry.local/task:1.0@x:y"] {
 		task := {"name": "task", "ref": {"resolver": "bundles", "params": [{"name": "bundle", "value": ref}]}}
 		assertions.assert_equal(tekton.unpinned_task_references([task]), {task})
 	}

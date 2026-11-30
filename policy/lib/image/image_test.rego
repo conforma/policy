@@ -124,10 +124,13 @@ test_valid_digest if {
 		not image.valid_digest(sprintf("%s:%s", [pair[0], upper(encoded)]))
 		not image.valid_digest(sprintf("%s:%s", [pair[0], replace(encoded, "a", "g")]))
 	}
-	every digest in ["multihash+base58:QmRZxt2b1F", "sha256+b64u:LCa0a2j_xo_5m0U8HTBBNBNCLXBkg7-g-YpeiGJm564"] {
-		image.valid_digest(digest)
-	}
 	every digest in [null, 1, true, {}, [], "", "not-a-digest", "sha256:", ":abc", "sha256:ab:cd", "sha256:abc@def", "SHA256:abc", "sha256+:abc", "sha256:abc def"] {
+		not image.valid_digest(digest)
+	}
+}
+
+test_valid_digest_unknown_algorithm if {
+	every digest in ["x:y", "multihash+base58:QmRZxt2b1F", "sha256+b64u:LCa0a2j_xo_5m0U8HTBBNBNCLXBkg7-g-YpeiGJm564", "unknown:01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"] {
 		not image.valid_digest(digest)
 	}
 }
@@ -137,7 +140,7 @@ test_is_pinned if {
 	every ref in [sprintf("registry.local/task:1.0@%s", [digest]), sprintf("localhost:5000/repo/task@%s", [digest]), sprintf(" registry.local/task@%s ", [digest])] {
 		image.is_pinned(ref)
 	}
-	every ref in [null, 1, true, {}, [], "", "registry.local/task:1.0", "registry.local/task:1.0@", "registry.local/task:1.0@not-a-digest", "registry.local/task:1.0@sha256:", sprintf("registry.local/task@%s@extra", [digest]), sprintf("http://registry.local/task@%s", [digest])] {
+	every ref in [null, 1, true, {}, [], "", "registry.local/task:1.0", "registry.local/task:1.0@", "registry.local/task:1.0@not-a-digest", "registry.local/task:1.0@sha256:", "registry.local/task:1.0@x:y", sprintf("registry.local/task@%s@extra", [digest]), sprintf("http://registry.local/task@%s", [digest])] {
 		not image.is_pinned(ref)
 	}
 }
