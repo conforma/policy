@@ -41,7 +41,7 @@ deny contains result if {
 # title: Image is accessible (v2)
 # description: >-
 #   Confirm the StepAction has a nonempty string spec.image reference that is accessible.
-#   Missing and wrong-typed image values are rejected.
+#   Missing or non-object spec values and missing or wrong-typed image values are rejected.
 # custom:
 #   short_name: accessible_v2
 #   effective_on: 2027-01-11T00:00:00Z
@@ -51,8 +51,7 @@ deny contains result if {
 #     can be fetched.
 #
 deny contains result if {
-	spec := object.get(input, "spec", {})
-	image_ref := object.get(spec, "image", null)
+	image_ref := object.get(_spec_v2, "image", null)
 	not _image_accessible_v2(image_ref)
 
 	result := metadata.result_helper_with_term(
@@ -92,7 +91,7 @@ deny contains result if {
 # title: Image comes from permitted registry (v2)
 # description: >-
 #   Confirm the StepAction has a nonempty string spec.image reference from an allowed registry.
-#   Missing and wrong-typed image values are rejected.
+#   Missing or non-object spec values and missing or wrong-typed image values are rejected.
 # custom:
 #   short_name: permitted_v2
 #   effective_on: 2027-01-11T00:00:00Z
@@ -103,8 +102,7 @@ deny contains result if {
 #   - redhat_security
 #
 deny contains result if {
-	spec := object.get(input, "spec", {})
-	image_ref := object.get(spec, "image", null)
+	image_ref := object.get(_spec_v2, "image", null)
 	allowed_registry_prefixes := rule_data.get(_rule_data_key)
 	not _ref_permitted_v2(image_ref, allowed_registry_prefixes)
 
@@ -156,6 +154,13 @@ _rule_data_errors contains error if {
 }
 
 _rule_data_key := "allowed_step_image_registry_prefixes"
+
+# Both v2 checks treat an absent or malformed spec as a missing image.
+default _spec_v2 := {}
+
+_spec_v2 := input.spec if {
+	is_object(input.spec)
+}
 
 _image_accessible_v2(image_ref) if {
 	is_string(image_ref)

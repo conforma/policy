@@ -86,6 +86,23 @@ func TestImageAttestationFields(t *testing.T) {
 							r := imageAttestationReport(t, check.policy, selector, doc, data, "2027-01-11T00:00:01Z")
 							assertImageAttestationCode(t, r, check.code, true, false)
 						})
+						for _, tc := range []struct {
+							name  string
+							value any
+						}{
+							{"null", nil},
+							{"string", "not-an-object"},
+							{"array", []any{}},
+							{"number", 1},
+							{"boolean", true},
+						} {
+							t.Run("non-object-spec/"+tc.name, func(t *testing.T) {
+								doc := stepActionImageInput(nil, false)
+								doc["spec"] = tc.value
+								r := imageAttestationReport(t, check.policy, selector, doc, data, "2027-01-11T00:00:01Z")
+								assertImageAttestationCode(t, r, check.code, true, false)
+							})
+						}
 					}
 				})
 			}

@@ -130,6 +130,18 @@ test_stepaction_image_no_spec_v2 if {
 	}
 }
 
+test_stepaction_image_non_object_spec_v2 if {
+	every spec in [null, "invalid", 1, true, false, [], ["unexpected"]] {
+		results := image.deny with input as {"kind": "StepAction", "spec": spec}
+			with ec.oci.image_manifest as mock_image_manifest with data.rule_data as default_rule_data
+		assertions.assert_equal({r.code | some r in results}, {"stepaction_image.accessible_v2", "stepaction_image.permitted_v2"})
+		every result in results {
+			result.term == "noname/noversion"
+			result.effective_on == "2027-01-11T00:00:00Z"
+		}
+	}
+}
+
 test_stepaction_image_wrong_type_v2 if {
 	every value in [null, 1, true, {}, [], "", " "] {
 		results := image.deny with input as {"kind": "StepAction", "spec": {"image": value}}
