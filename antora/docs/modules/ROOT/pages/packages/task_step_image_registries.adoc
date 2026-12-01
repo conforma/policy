@@ -31,7 +31,7 @@ Confirm the `allowed_step_image_registry_prefixes` rule data was provided, since
 * FAILURE message: `%s`
 * Code: `step_image_registries.step_image_registry_prefix_list_provided_v2`
 * Effective from: `2027-01-11T00:00:00Z`
-* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/task/step_image_registries/step_image_registries.rego#L69[Source, window="_blank"]
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/task/step_image_registries/step_image_registries.rego#L99[Source, window="_blank"]
 
 [#step_image_registries__step_images_permitted]
 === link:#step_image_registries__step_images_permitted[Step images come from permitted registry]

@@ -19,7 +19,7 @@ Ensure that task producing the IMAGES_PROCESSED result contains the digests of t
 * FAILURE message: `Test '%s' did not process image with digest '%s'.`
 * Code: `test.test_all_images`
 * Effective from: `2024-05-29T00:00:00Z`
-* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/test/test.rego#L251[Source, window="_blank"]
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/test/test.rego#L274[Source, window="_blank"]
 
 [#test__no_failed_informative_tests]
 === link:#test__no_failed_informative_tests[No informative tests failed]
@@ -105,6 +105,19 @@ Confirm the expected rule data keys have been provided in the expected format. T
 * FAILURE message: `%s`
 * Code: `test.rule_data_provided`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/test/test.rego#L231[Source, window="_blank"]
+
+[#test__rule_data_provided_v2]
+=== link:#test__rule_data_provided_v2[Rule data provided (v2)]
+
+Confirm the expected rule data keys have been provided in the expected format. The keys are `supported_tests_results`, `failed_tests_results`, `informative_tests`, `erred_tests_results`, `skipped_tests_results`, and `warned_tests_results`. Unlike rule_data_provided, a present value of the wrong type (for example a scalar or a string containing JSON text) is rejected instead of silently skipping the check.
+
+*Solution*: If provided, ensure the rule data is in the expected format.
+
+* Rule type: [rule-type-indicator failure]#FAILURE#
+* FAILURE message: `%s`
+* Code: `test.rule_data_provided_v2`
+* Effective from: `2027-01-11T00:00:00Z`
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/test/test.rego#L251[Source, window="_blank"]
 
 [#test__test_data_found]
 === link:#test__test_data_found[Test data found]
