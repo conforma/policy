@@ -33,7 +33,11 @@ else
   TEST_CMD=$(EC) version > /dev/null && unshare -r -n $(TEST_CMD_DEFAULT)
 endif
 
-LICENSE_IGNORE=-ignore '.git/**' -ignore '.idea/**'
+LICENSE_IGNORE=-ignore '.git/**' -ignore '.idea/**' \
+	-ignore '.fullsend/config.yaml' \
+	-ignore '.github/workflows/fullsend.yaml' \
+	-ignore '.github/workflows/prioritize.yml' \
+	-ignore '.github/workflows/fullsend-fork-pr.yaml'
 
 TEST_FILES = $(DATA_DIR)/rule_data.yml $(POLICY_DIR) checks
 
