@@ -84,12 +84,32 @@ test_spdx_default_fail if {
 }
 
 test_missing_rule_data if {
-	expected := {{
-		"code": "release.maven_repos.policy_data_missing",
-		"collections": ["redhat_maven", "redhat_security", "policy_data"],
-		"effective_on": "2022-01-01T00:00:00Z",
-		"msg": "Policy data is missing the required \"allowed_maven_repositories\" list",
-	}}
+	expected := {
+		{
+			"code": "release.maven_repos.policy_data_missing",
+			"collections": ["redhat_maven", "redhat_security", "policy_data"],
+			"effective_on": "2022-01-01T00:00:00Z",
+			"msg": "Policy data is missing the required \"allowed_maven_repositories\" list",
+		},
+		{
+			"code": "release.maven_repos.policy_data_missing_new_bad",
+			"collections": ["redhat_maven", "redhat_security", "policy_data"],
+			"effective_on": "2026-12-30T00:00:00Z",
+			"msg": "Policy data is missing the required \"allowed_maven_repositories\" list",
+		},
+		{
+			"code": "release.maven_repos.policy_data_missing_new_good",
+			"collections": ["redhat_maven", "redhat_security", "policy_data"],
+			"effective_on": "2028-12-30T00:00:00Z",
+			"msg": "Policy data is missing the required \"allowed_maven_repositories\" list",
+		},
+		{
+			"code": "release.maven_repos.policy_data_missing_new_missing",
+			"collections": ["redhat_maven", "redhat_security", "policy_data"],
+			"effective_on": "2022-01-01T00:00:00Z",
+			"msg": "Policy data is missing the required \"allowed_maven_repositories\" list",
+		},
+	}
 	assertions.assert_equal(maven_repos.deny, expected) with data.rule_data as {}
 }
 

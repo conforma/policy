@@ -13,13 +13,13 @@ Each Maven package listed in an SBOM must specify the repository URL that it com
 
 Each Maven package listed in an SBOM must specify the repository URL that it comes from, and that URL must be present in the list of known and permitted Maven repositories. If no URL is specified, the package is assumed to come from Maven Central.
 
-*Solution*: The Maven artifact originates from an untrusted or unpermitted repository. To resolve this, ensure the dependency is sourced from a repository defined in the 'allowed_maven_repositories' list in your policy configuration. If the repository is internal, add its URL to the allowed list in rule_data.
+*Solution*: The maven artifact originates from an untrusted or unpermitted repository. TEST To resolve this, ensure the dependency is sourced from a repository defined in the 'allowed_maven_repositories' list in your policy configuration. If the repository is internal, add its URL to the allowed list in rule_data.
 
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `%s`
 * Code: `maven_repos.deny_unpermitted_urls`
 * Effective from: `2026-05-10T00:00:00Z`
-* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/maven_repos/maven_repos.rego#L36[Source, window="_blank"]
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/maven_repos/maven_repos.rego#L95[Source, window="_blank"]
 
 [#maven_repos__policy_data_missing]
 === link:#maven_repos__policy_data_missing[Policy data validation]
@@ -31,4 +31,42 @@ Ensures the required allowed_maven_repositories list is provided.
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `Policy data is missing the required "%s" list`
 * Code: `maven_repos.policy_data_missing`
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/maven_repos/maven_repos.rego#L76[Source, window="_blank"]
+
+[#maven_repos__policy_data_missing_new_bad]
+=== link:#maven_repos__policy_data_missing_new_bad[Policy data validation NEW BAD]
+
+Ensures the required allowed_maven_repositories list is provided.
+
+*Solution*: Ensure that 'allowed_maven_repositories' is defined in the rule_data provided to the policy, and that it contains a list of authorized repository URLs.
+
+* Rule type: [rule-type-indicator failure]#FAILURE#
+* FAILURE message: `Policy data is missing the required "%s" list`
+* Code: `maven_repos.policy_data_missing_new_bad`
+* Effective from: `2026-12-30T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/maven_repos/maven_repos.rego#L17[Source, window="_blank"]
+
+[#maven_repos__policy_data_missing_new_good]
+=== link:#maven_repos__policy_data_missing_new_good[Policy data validation NEW GOOD]
+
+Ensures the required allowed_maven_repositories list is provided.
+
+*Solution*: Ensure that 'allowed_maven_repositories' is defined in the rule_data provided to the policy, and that it contains a list of authorized repository URLs.
+
+* Rule type: [rule-type-indicator failure]#FAILURE#
+* FAILURE message: `Policy data is missing the required "%s" list`
+* Code: `maven_repos.policy_data_missing_new_good`
+* Effective from: `2028-12-30T00:00:00Z`
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/maven_repos/maven_repos.rego#L56[Source, window="_blank"]
+
+[#maven_repos__policy_data_missing_new_missing]
+=== link:#maven_repos__policy_data_missing_new_missing[Policy data validation NEW MISSING]
+
+Ensures the required allowed_maven_repositories list is provided.
+
+*Solution*: Ensure that 'allowed_maven_repositories' is defined in the rule_data provided to the policy, and that it contains a list of authorized repository URLs.
+
+* Rule type: [rule-type-indicator failure]#FAILURE#
+* FAILURE message: `Policy data is missing the required "%s" list`
+* Code: `maven_repos.policy_data_missing_new_missing`
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/maven_repos/maven_repos.rego#L37[Source, window="_blank"]

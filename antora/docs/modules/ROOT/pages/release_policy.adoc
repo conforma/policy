@@ -76,6 +76,9 @@ a| Include policy rules responsible for validating rule data.
 Rules included:
         
 * xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing[All maven artifacts have known repository URLs: Policy data validation]        
+* xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing_new_bad[All maven artifacts have known repository URLs: Policy data validation NEW BAD]        
+* xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing_new_good[All maven artifacts have known repository URLs: Policy data validation NEW GOOD]        
+* xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing_new_missing[All maven artifacts have known repository URLs: Policy data validation NEW MISSING]        
 * xref:packages/release_attestation_type.adoc#attestation_type__known_attestation_types_provided[Attestation type: Known attestation types provided]        
 * xref:packages/release_base_image_registries.adoc#base_image_registries__allowed_registries_provided[Base image checks: Allowed base image registry prefixes list or signing identity was provided]        
 * xref:packages/release_buildah_build_task.adoc#buildah_build_task__disallowed_platform_patterns_pattern[Buildah build task: disallowed_platform_patterns format]        
@@ -282,7 +285,10 @@ a| Ruleset for validating artifacts built via Red Hat Maven repositories.
 Rules included:
         
 * xref:packages/release_maven_repos.adoc#maven_repos__deny_unpermitted_urls[All maven artifacts have known repository URLs: Known Repository URLs]        
-* xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing[All maven artifacts have known repository URLs: Policy data validation]
+* xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing[All maven artifacts have known repository URLs: Policy data validation]        
+* xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing_new_bad[All maven artifacts have known repository URLs: Policy data validation NEW BAD]        
+* xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing_new_good[All maven artifacts have known repository URLs: Policy data validation NEW GOOD]        
+* xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing_new_missing[All maven artifacts have known repository URLs: Policy data validation NEW MISSING]
 
 | [#redhat_rpms]`redhat_rpms`
 a| Include the set of policy rules required for building Red Hat RPMs.
@@ -359,6 +365,9 @@ Rules included:
         
 * xref:packages/release_maven_repos.adoc#maven_repos__deny_unpermitted_urls[All maven artifacts have known repository URLs: Known Repository URLs]        
 * xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing[All maven artifacts have known repository URLs: Policy data validation]        
+* xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing_new_bad[All maven artifacts have known repository URLs: Policy data validation NEW BAD]        
+* xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing_new_good[All maven artifacts have known repository URLs: Policy data validation NEW GOOD]        
+* xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing_new_missing[All maven artifacts have known repository URLs: Policy data validation NEW MISSING]        
 * xref:packages/release_attestation_type.adoc#attestation_type__known_attestation_type[Attestation type: Known attestation type found]        
 * xref:packages/release_attestation_type.adoc#attestation_type__known_attestation_type_v2[Attestation type: Known attestation type found (v2)]        
 * xref:packages/release_attestation_type.adoc#attestation_type__known_attestation_types_provided[Attestation type: Known attestation types provided]        
