@@ -15,6 +15,65 @@ import data.lib.rule_data
 import data.lib.sbom
 
 # METADATA
+# title: Policy data validation NEW BAD
+# description: Ensures the required allowed_maven_repositories list is provided.
+# custom:
+#   short_name: policy_data_missing_new_bad
+#   failure_msg: Policy data is missing the required "%s" list
+#   solution: >-
+#     Ensure that 'allowed_maven_repositories' is defined in the rule_data
+#     provided to the policy, and that it contains a list of authorized
+#     repository URLs.
+#   collections:
+#     - redhat_maven
+#     - redhat_security
+#     - policy_data
+#   effective_on: 2026-12-30T00:00:00Z
+deny contains result if {
+	some key in _rule_data_errors
+	result := lib.result_helper(rego.metadata.chain(), [key])
+}
+
+# METADATA
+# title: Policy data validation NEW MISSING
+# description: Ensures the required allowed_maven_repositories list is provided.
+# custom:
+#   short_name: policy_data_missing_new_missing
+#   failure_msg: Policy data is missing the required "%s" list
+#   solution: >-
+#     Ensure that 'allowed_maven_repositories' is defined in the rule_data
+#     provided to the policy, and that it contains a list of authorized
+#     repository URLs.
+#   collections:
+#     - redhat_maven
+#     - redhat_security
+#     - policy_data
+deny contains result if {
+	some key in _rule_data_errors
+	result := lib.result_helper(rego.metadata.chain(), [key])
+}
+
+# METADATA
+# title: Policy data validation NEW GOOD
+# description: Ensures the required allowed_maven_repositories list is provided.
+# custom:
+#   short_name: policy_data_missing_new_good
+#   failure_msg: Policy data is missing the required "%s" list
+#   solution: >-
+#     Ensure that 'allowed_maven_repositories' is defined in the rule_data
+#     provided to the policy, and that it contains a list of authorized
+#     repository URLs.
+#   collections:
+#     - redhat_maven
+#     - redhat_security
+#     - policy_data
+#   effective_on: 2028-12-30T00:00:00Z
+deny contains result if {
+	some key in _rule_data_errors
+	result := lib.result_helper(rego.metadata.chain(), [key])
+}
+
+# METADATA
 # title: Policy data validation
 # description: Ensures the required allowed_maven_repositories list is provided.
 # custom:
@@ -44,7 +103,7 @@ deny contains result if {
 #    short_name: deny_unpermitted_urls
 #    failure_msg: '%s'
 #    solution: >-
-#      The Maven artifact originates from an untrusted or unpermitted repository.
+#      The maven artifact originates from an untrusted or unpermitted repository. TEST
 #      To resolve this, ensure the dependency is sourced from a repository defined
 #      in the 'allowed_maven_repositories' list in your policy configuration.
 #      If the repository is internal, add its URL to the allowed list in rule_data.
