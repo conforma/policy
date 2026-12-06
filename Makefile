@@ -247,7 +247,7 @@ check-go-directive: ## Check that all go.mod files declare the same go directive
 	@hack/check-go-directive.sh
 
 .PHONY: ci
-ci: quiet-test acceptance opa-check conventions-check fmt-check lint regal-test generate-docs check-go-directive ## Runs all checks and tests
+ci: quiet-test acceptance opa-check conventions-check new-policy-lead-time-check fmt-check lint regal-test generate-docs check-go-directive ## Runs all checks and tests
 
 #--------------------------------------------------------------------
 
