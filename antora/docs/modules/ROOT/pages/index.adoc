@@ -2,7 +2,7 @@
 
 :numbered:
 
-Conforma (formerly known as Enterprise Contract) is a tool for verifing the
+Conforma (formerly known as Enterprise Contract) is a tool for verifying the
 provenance of container images built in a CI system such as Konflux, and
 validating them against a clearly defined policy.
 
