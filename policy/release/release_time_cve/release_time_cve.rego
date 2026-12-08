@@ -60,19 +60,81 @@ deny contains result if {
 }
 
 # METADATA
+# title: Collector pipeline data provided
+# description: >-
+#   Require runtime data and its `collector_data` field to be objects. Collector
+#   pipeline results must be available before release-time CVE checks can run.
+# custom:
+#   short_name: collector_data_missing
+#   failure_msg: Collector pipeline data is missing or is not an object
+#   solution: >-
+#     Enable a collector pipeline for the release. If one is already configured,
+#     check that it completed successfully and its results were supplied to Conforma.
+#     See https://konflux.pages.redhat.com/docs/users/releasing/using-collectors.html
+#     for information about configuring collectors.
+#   pipeline_intention:
+#   - release
+#   - production
+#   - staging
+#   collections:
+#   - redhat
+#   - redhat_security
+#   # Keep the existing release-time CVE data validation rollout date.
+#   effective_on: 2027-07-01T00:00:00Z
+#
+deny contains result if {
+	metadata.pipeline_intention_match(rego.metadata.chain())
+	not _collector_data_provided
+	result := metadata.result_helper(rego.metadata.chain(), [])
+}
+
+# METADATA
+# title: Release-time CVE collector data provided
+# description: >-
+#   Require an `rhsa` key in the collector pipeline results. This check runs only
+#   when `collector_data` is an object. A present but malformed value, including
+#   null, is reported by the release-time CVE data format check instead.
+# custom:
+#   short_name: rhsa_data_missing
+#   failure_msg: Release-time CVE data is missing from the collector pipeline results
+#   solution: >-
+#     Configure the collector pipeline to run the CVE collector. If it is already
+#     enabled, inspect its logs to determine why it did not produce RHSA data.
+#     See https://konflux.pages.redhat.com/docs/users/releasing/using-collectors.html
+#     for information about configuring collectors.
+#   pipeline_intention:
+#   - release
+#   - production
+#   - staging
+#   collections:
+#   - redhat
+#   - redhat_security
+#   # Keep the existing release-time CVE data validation rollout date.
+#   effective_on: 2027-07-01T00:00:00Z
+#
+deny contains result if {
+	metadata.pipeline_intention_match(rego.metadata.chain())
+	_collector_data_provided
+	not _rhsa_data_provided
+	result := metadata.result_helper(rego.metadata.chain(), [])
+}
+
+# METADATA
 # title: Release-time CVE data format
 # description: >-
-#   Require runtime collector data with `rhsa` CRITICAL and IMPORTANT arrays and
-#   validate advisory IDs, release timestamps, CVE entries, and affected component
-#   names. Require input.component_name to associate advisories with the evaluated
-#   component. Empty severity arrays represent a successful collection with no advisories.
+#   Validate the CVE collector's `rhsa` object, requiring CRITICAL and IMPORTANT
+#   arrays with valid advisory IDs, release timestamps, CVE entries, and affected
+#   component names. Require input.component_name to associate advisories with the
+#   evaluated component. This check runs only when the `rhsa` key is present.
+#   Empty severity arrays represent a successful collection with no advisories.
 # custom:
 #   short_name: runtime_data_format
 #   failure_msg: 'Release-time CVE data has unexpected format: %s'
 #   solution: >-
-#     Provide runtime collector_data with `rhsa` CRITICAL and IMPORTANT arrays
-#     containing advisory, released_on, cves, and components fields, and provide
-#     input.component_name as a non-empty string.
+#     Check the reported field in the release input. Malformed `collector_data.rhsa`
+#     indicates a likely CVE collector bug; inspect its output and report the problem.
+#     If `input.component_name` is missing or invalid, ensure the release supplies
+#     the component name as a non-empty string.
 #   pipeline_intention:
 #   # Expected to run only in release pipeline
 #   - release
@@ -87,6 +149,7 @@ deny contains result if {
 #
 deny contains result if {
 	metadata.pipeline_intention_match(rego.metadata.chain())
+	_rhsa_data_provided
 	some message in _runtime_data_errors
 	result := metadata.result_helper(rego.metadata.chain(), [message])
 }
@@ -120,23 +183,29 @@ _valid_component_name(name) if {
 
 # Validate the raw namespace: runtime_data() intentionally masks missing or
 # non-object namespaces with {}, which must not count as successful collection.
-# Report all data problems through one rule. Its effective_on date keeps these
-# results non-blocking during rollout, rather than silently accepting bad data.
 default _runtime_data := null
 
 _runtime_data := data.rule_data__runtime__
+
+_collector_data_provided if {
+	is_object(_runtime_data)
+	is_object(_runtime_data.collector_data)
+}
+
+_rhsa_data_provided if {
+	_collector_data_provided
+
+	# Test key presence, not its value: null and other malformed values must
+	# reach schema validation rather than suggesting the collector is disabled.
+	"rhsa" in object.keys(_runtime_data.collector_data)
+}
 
 _runtime_data_errors contains "input.component_name is required and must be a non-empty string" if {
 	name := object.get(input, "component_name", null)
 	not _valid_component_name(name)
 }
 
-_runtime_data_errors contains "rule_data__runtime__ is required and must be an object" if {
-	is_null(_runtime_data)
-}
-
-_runtime_data_errors contains e.message if {
-	not is_null(_runtime_data)
+_runtime_data_errors contains message if {
 	advisories := {
 		"type": "array",
 		"items": {
@@ -160,24 +229,23 @@ _runtime_data_errors contains e.message if {
 			},
 		},
 	}
-	some e in j.validate_schema(_runtime_data, {
+
+	# Validate the containing object so null and scalar rhsa values produce
+	# schema errors too. Preserve the full field path in diagnostic messages.
+	some e in j.validate_schema(_runtime_data.collector_data, {
 		"$schema": "http://json-schema.org/draft-07/schema#",
 		"type": "object",
-		"required": ["collector_data"],
-		"properties": {"collector_data": {
+		"properties": {"rhsa": {
 			"type": "object",
-			"required": ["rhsa"],
-			"properties": {"rhsa": {
-				"type": "object",
-				"required": ["CRITICAL", "IMPORTANT"],
-				"properties": {
-					"CRITICAL": advisories,
-					"IMPORTANT": advisories,
-				},
-				"additionalProperties": false,
-			}},
+			"required": ["CRITICAL", "IMPORTANT"],
+			"properties": {
+				"CRITICAL": advisories,
+				"IMPORTANT": advisories,
+			},
+			"additionalProperties": false,
 		}},
 	})
+	message := sprintf("collector_data.%s", [e.message])
 }
 
 # Use the same parser as grace-period evaluation. JSON Schema's date-time

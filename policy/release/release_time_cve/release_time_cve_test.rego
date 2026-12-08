@@ -16,6 +16,16 @@ _advisory(id, released_on, cves) := {
 
 _collector(scan) := {"rhsa": object.union({"CRITICAL": [], "IMPORTANT": []}, scan.rhsa)}
 
+_collector_missing_result := {
+	"code": "release_time_cve.collector_data_missing",
+	"msg": "Collector pipeline data is missing or is not an object",
+}
+
+_rhsa_missing_result := {
+	"code": "release_time_cve.rhsa_data_missing",
+	"msg": "Release-time CVE data is missing from the collector pipeline results",
+}
+
 _format_result(message) := {
 	"code": "release_time_cve.runtime_data_format",
 	"msg": sprintf("Release-time CVE data has unexpected format: %s", [message]),
@@ -303,18 +313,42 @@ test_missing_advisory_fields_report_format_problems if {
 	}
 }
 
-test_invalid_runtime_structure if {
+test_missing_or_invalid_collector_data if {
+	# Missing component_name must not cause a cascading format error when
+	# collector data is unavailable.
+	invalid_objects := [null, [], "invalid", 42, true, false]
+	runtimes := array.concat(
+		array.concat(invalid_objects, [{}]),
+		[{"collector_data": value} | some value in invalid_objects],
+	)
+	every runtime in runtimes {
+		assertions.assert_equal_results(release_time_cve.deny, {_collector_missing_result}) with data.rule_data__runtime__ as runtime
+			with data.rule_data.pipeline_intention as "release"
+			with input as {}
+	}
+}
+
+test_missing_rhsa_data if {
+	# Results from other collectors are not evidence that the CVE collector ran.
+	every collector in [{}, {"other_collector": {}}, {"RHSA": {"CRITICAL": [], "IMPORTANT": []}}] {
+		assertions.assert_equal_results(release_time_cve.deny, {_rhsa_missing_result}) with data.rule_data__runtime__.collector_data as collector
+			with data.rule_data.pipeline_intention as "release"
+			with input as {}
+	}
+}
+
+test_present_but_invalid_rhsa_data_reports_format_error if {
 	cases := [
-		{"runtime": null, "message": "rule_data__runtime__ is required and must be an object"},
-		{"runtime": [], "message": "(Root): Invalid type. Expected: object, given: array"},
-		{"runtime": {}, "message": "(Root): collector_data is required"},
-		{"runtime": {"collector_data": null}, "message": "collector_data: Invalid type. Expected: object, given: null"},
-		{"runtime": {"collector_data": {}}, "message": "collector_data: rhsa is required"},
-		{"runtime": {"collector_data": {"RHSA": {"CRITICAL": [], "IMPORTANT": []}}}, "message": "collector_data: rhsa is required"},
-		{"runtime": {"collector_data": {"rhsa": []}}, "message": "collector_data.rhsa: Invalid type. Expected: object, given: array"},
+		{"rhsa": null, "type": "null"},
+		{"rhsa": [], "type": "array"},
+		{"rhsa": "", "type": "string"},
+		{"rhsa": 42, "type": "integer"},
+		{"rhsa": true, "type": "boolean"},
+		{"rhsa": false, "type": "boolean"},
 	]
 	every tc in cases {
-		assertions.assert_equal_results(release_time_cve.deny, {_format_result(tc.message)}) with data.rule_data__runtime__ as tc.runtime
+		expected := {_format_result(sprintf("collector_data.rhsa: Invalid type. Expected: object, given: %s", [tc.type]))}
+		assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as {"rhsa": tc.rhsa}
 			with data.rule_data.pipeline_intention as "release"
 			with input.component_name as "konflux-component-a"
 	}
@@ -331,9 +365,15 @@ test_missing_severity_arrays if {
 }
 
 test_empty_collection_is_valid if {
-	assertions.assert_empty(release_time_cve.deny) with data.rule_data__runtime__.collector_data as {"rhsa": {"CRITICAL": [], "IMPORTANT": []}}
-		with data.rule_data.pipeline_intention as "release"
-		with input.component_name as "konflux-component-a"
+	rhsa := {"CRITICAL": [], "IMPORTANT": []}
+	every runtime in [
+		{"collector_data": {"rhsa": rhsa}},
+		{"collector_data": {"rhsa": rhsa, "other_collector": {}}, "other_runtime_data": {}},
+	] {
+		assertions.assert_empty(release_time_cve.deny) with data.rule_data__runtime__ as runtime
+			with data.rule_data.pipeline_intention as "release"
+			with input.component_name as "konflux-component-a"
+	}
 }
 
 test_released_on_requires_parseable_rfc3339_timestamp if {
@@ -419,23 +459,38 @@ test_advisory_with_multiple_components_is_valid if {
 		with input.component_name as "konflux-component-b"
 }
 
-test_runtime_format_rollout_metadata if {
-	results := release_time_cve.deny with data.rule_data__runtime__ as {}
-		with data.rule_data.pipeline_intention as "release"
-		with input.component_name as "konflux-component-a"
-	assertions.assert_equal(count(results), 1)
-	every result in results {
-		assertions.assert_equal(result.effective_on, "2027-07-01T00:00:00Z")
-		assertions.assert_equal(result.collections, ["redhat", "redhat_security"])
+test_runtime_validation_rollout_metadata if {
+	cases := [
+		{"runtime": {}, "code": "release_time_cve.collector_data_missing"},
+		{"runtime": {"collector_data": {}}, "code": "release_time_cve.rhsa_data_missing"},
+		{"runtime": {"collector_data": {"rhsa": null}}, "code": "release_time_cve.runtime_data_format"},
+	]
+	every intention in ["release", "production", "staging"] {
+		every tc in cases {
+			results := release_time_cve.deny with data.rule_data__runtime__ as tc.runtime
+				with data.rule_data.pipeline_intention as intention
+				with input.component_name as "konflux-component-a"
+			assertions.assert_equal(count(results), 1)
+			every result in results {
+				assertions.assert_equal(result.code, tc.code)
+				assertions.assert_equal(result.effective_on, "2027-07-01T00:00:00Z")
+				assertions.assert_equal(result.collections, ["redhat", "redhat_security"])
+			}
+		}
 	}
 }
 
 test_invalid_runtime_data_skipped_on_non_release_pipeline if {
-	assertions.assert_empty(release_time_cve.deny) with data.rule_data__runtime__.collector_data as {"rhsa": []}
-		with data.rule_data.pipeline_intention as "build"
+	every intention in ["build", null] {
+		every runtime in [{}, {"collector_data": {}}, {"collector_data": {"rhsa": []}}] {
+			assertions.assert_empty(release_time_cve.deny) with data.rule_data__runtime__ as runtime
+				with data.rule_data.pipeline_intention as intention
+				with input as {}
+		}
+	}
 }
 
 test_absent_runtime_namespace if {
-	assertions.assert_equal_results(release_time_cve.deny, {_format_result("rule_data__runtime__ is required and must be an object")}) with data.rule_data.pipeline_intention as "release"
-		with input.component_name as "konflux-component-a"
+	assertions.assert_equal_results(release_time_cve.deny, {_collector_missing_result}) with data.rule_data.pipeline_intention as "release"
+		with input as {}
 }
