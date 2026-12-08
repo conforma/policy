@@ -22,14 +22,14 @@ Block releases containing CVEs in RHSA advisories after the severity-specific gr
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/release_time_cve/release_time_cve.rego#L16[Source, window="_blank"]
 
 [#release_time_cve__collector_data_missing]
-=== link:#release_time_cve__collector_data_missing[Collector pipeline data provided]
+=== link:#release_time_cve__collector_data_missing[Release pipeline data provided]
 
-Require runtime data and its `collector_data` field to be objects. Collector pipeline results must be available before release-time CVE checks can run.
+Require runtime data and its `collector_data` field to be objects. The release pipeline's collect-data task supplies merged release data, including any collector results. This data is expected even when no collector pipeline is configured.
 
-*Solution*: Enable a collector pipeline for the release. If one is already configured, check that it completed successfully and its results were supplied to Conforma. See https://konflux.pages.redhat.com/docs/users/releasing/using-collectors.html for information about configuring collectors.
+*Solution*: Check that the release pipeline passes the collect-data task's data file to Conforma through the COLLECTOR_DATA parameter. Missing or malformed runtime data indicates a release pipeline integration problem, not a missing CVE collector.
 
 * Rule type: [rule-type-indicator failure]#FAILURE#
-* FAILURE message: `Collector pipeline data is missing or is not an object`
+* FAILURE message: `Release pipeline data is missing or is not an object`
 * Code: `release_time_cve.collector_data_missing`
 * Effective from: `2027-07-01T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/release_time_cve/release_time_cve.rego#L62[Source, window="_blank"]
@@ -37,12 +37,12 @@ Require runtime data and its `collector_data` field to be objects. Collector pip
 [#release_time_cve__rhsa_data_missing]
 === link:#release_time_cve__rhsa_data_missing[Release-time CVE collector data provided]
 
-Require an `rhsa` key in the collector pipeline results. This check runs only when `collector_data` is an object. A present but malformed value, including null, is reported by the release-time CVE data format check instead.
+Require an `rhsa` key in the merged release data. This check runs only when `collector_data` is an object. A present but malformed value, including null, is reported by the release-time CVE data format check instead.
 
-*Solution*: Configure the collector pipeline to run the CVE collector. If it is already enabled, inspect its logs to determine why it did not produce RHSA data. See https://konflux.pages.redhat.com/docs/users/releasing/using-collectors.html for information about configuring collectors.
+*Solution*: Enable a collector pipeline for the release and configure it to run the CVE collector. If both are already configured, inspect the collector pipeline logs to determine why no RHSA data was supplied. See https://konflux.pages.redhat.com/docs/users/releasing/using-collectors.html for information about configuring collectors.
 
 * Rule type: [rule-type-indicator failure]#FAILURE#
-* FAILURE message: `Release-time CVE data is missing from the collector pipeline results`
+* FAILURE message: `Release-time CVE data is missing from the release data`
 * Code: `release_time_cve.rhsa_data_missing`
 * Effective from: `2027-07-01T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/release_time_cve/release_time_cve.rego#L91[Source, window="_blank"]
@@ -58,7 +58,7 @@ Validate the CVE collector's `rhsa` object, requiring CRITICAL and IMPORTANT arr
 * FAILURE message: `Release-time CVE data has unexpected format: %s`
 * Code: `release_time_cve.runtime_data_format`
 * Effective from: `2027-07-01T00:00:00Z`
-* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/release_time_cve/release_time_cve.rego#L122[Source, window="_blank"]
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/release_time_cve/release_time_cve.rego#L123[Source, window="_blank"]
 
 [#release_time_cve__rule_data_provided]
 === link:#release_time_cve__rule_data_provided[Release-time CVE leeway rule data provided]
@@ -71,4 +71,4 @@ Confirm that release_time_cve_leeway specifies non-negative integer day counts f
 * FAILURE message: `%s`
 * Code: `release_time_cve.rule_data_provided`
 * Effective from: `2027-07-01T00:00:00Z`
-* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/release_time_cve/release_time_cve.rego#L157[Source, window="_blank"]
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/release_time_cve/release_time_cve.rego#L158[Source, window="_blank"]

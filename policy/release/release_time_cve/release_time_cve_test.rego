@@ -18,12 +18,12 @@ _collector(scan) := {"rhsa": object.union({"CRITICAL": [], "IMPORTANT": []}, sca
 
 _collector_missing_result := {
 	"code": "release_time_cve.collector_data_missing",
-	"msg": "Collector pipeline data is missing or is not an object",
+	"msg": "Release pipeline data is missing or is not an object",
 }
 
 _rhsa_missing_result := {
 	"code": "release_time_cve.rhsa_data_missing",
-	"msg": "Release-time CVE data is missing from the collector pipeline results",
+	"msg": "Release-time CVE data is missing from the release data",
 }
 
 _format_result(message) := {
@@ -329,9 +329,15 @@ test_missing_or_invalid_collector_data if {
 }
 
 test_missing_rhsa_data if {
-	# Results from other collectors are not evidence that the CVE collector ran.
-	every collector in [{}, {"other_collector": {}}, {"RHSA": {"CRITICAL": [], "IMPORTANT": []}}] {
-		assertions.assert_equal_results(release_time_cve.deny, {_rhsa_missing_result}) with data.rule_data__runtime__.collector_data as collector
+	# collect-data supplies merged release data even without a collector pipeline.
+	# Neither release configuration nor other collector results imply the CVE collector ran.
+	every collected_data in [
+		{},
+		{"mapping": {"components": []}, "singleComponentMode": true},
+		{"other_collector": {}},
+		{"RHSA": {"CRITICAL": [], "IMPORTANT": []}},
+	] {
+		assertions.assert_equal_results(release_time_cve.deny, {_rhsa_missing_result}) with data.rule_data__runtime__.collector_data as collected_data
 			with data.rule_data.pipeline_intention as "release"
 			with input as {}
 	}

@@ -60,18 +60,18 @@ deny contains result if {
 }
 
 # METADATA
-# title: Collector pipeline data provided
+# title: Release pipeline data provided
 # description: >-
-#   Require runtime data and its `collector_data` field to be objects. Collector
-#   pipeline results must be available before release-time CVE checks can run.
+#   Require runtime data and its `collector_data` field to be objects. The release
+#   pipeline's collect-data task supplies merged release data, including any collector
+#   results. This data is expected even when no collector pipeline is configured.
 # custom:
 #   short_name: collector_data_missing
-#   failure_msg: Collector pipeline data is missing or is not an object
+#   failure_msg: Release pipeline data is missing or is not an object
 #   solution: >-
-#     Enable a collector pipeline for the release. If one is already configured,
-#     check that it completed successfully and its results were supplied to Conforma.
-#     See https://konflux.pages.redhat.com/docs/users/releasing/using-collectors.html
-#     for information about configuring collectors.
+#     Check that the release pipeline passes the collect-data task's data file to
+#     Conforma through the COLLECTOR_DATA parameter. Missing or malformed runtime
+#     data indicates a release pipeline integration problem, not a missing CVE collector.
 #   pipeline_intention:
 #   - release
 #   - production
@@ -91,15 +91,16 @@ deny contains result if {
 # METADATA
 # title: Release-time CVE collector data provided
 # description: >-
-#   Require an `rhsa` key in the collector pipeline results. This check runs only
+#   Require an `rhsa` key in the merged release data. This check runs only
 #   when `collector_data` is an object. A present but malformed value, including
 #   null, is reported by the release-time CVE data format check instead.
 # custom:
 #   short_name: rhsa_data_missing
-#   failure_msg: Release-time CVE data is missing from the collector pipeline results
+#   failure_msg: Release-time CVE data is missing from the release data
 #   solution: >-
-#     Configure the collector pipeline to run the CVE collector. If it is already
-#     enabled, inspect its logs to determine why it did not produce RHSA data.
+#     Enable a collector pipeline for the release and configure it to run the CVE
+#     collector. If both are already configured, inspect the collector pipeline logs
+#     to determine why no RHSA data was supplied.
 #     See https://konflux.pages.redhat.com/docs/users/releasing/using-collectors.html
 #     for information about configuring collectors.
 #   pipeline_intention:
