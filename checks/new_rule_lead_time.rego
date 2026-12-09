@@ -4,6 +4,14 @@ import rego.v1
 
 nanoseconds_per_day := 86400000000000
 
+_rule_path_parts(path) := split(path, ".") if {
+	is_string(path)
+}
+
+_rule_path_parts(path) := [term.value | some term in path] if {
+	is_array(path)
+}
+
 _eligible_rules(report) := {rule |
 	some namespace_files in policy_rule_files(report.namespaces)
 	some file in namespace_files.files
@@ -11,7 +19,7 @@ _eligible_rules(report) := {rule |
 
 	annotation.location.file == file
 	annotation.annotations.scope == "rule"
-	rule_path_parts := split(annotation.path, ".")
+	rule_path_parts := _rule_path_parts(annotation.path)
 	rule_path_parts[count(rule_path_parts) - 1] in {"deny", "warn"}
 
 	rule := {

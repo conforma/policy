@@ -79,6 +79,33 @@ test_eligible_rules_accepts_opa_inspect_path_string if {
 	)
 }
 
+test_eligible_rules_accepts_opa_inspect_path_array if {
+	report := {
+		"namespaces": {"data.release.maven_repos": ["policy/release/maven_repos/maven_repos.rego"]},
+		"annotations": [{
+			"annotations": {
+				"scope": "rule",
+				"custom": {"short_name": "policy_data_missing_new"},
+			},
+			"location": {
+				"file": "policy/release/maven_repos/maven_repos.rego",
+				"row": 31,
+			},
+			"path": [
+				{"type": "var", "value": "data"},
+				{"type": "string", "value": "release"},
+				{"type": "string", "value": "maven_repos"},
+				{"type": "string", "value": "deny"},
+			],
+		}],
+	}
+
+	assertions.assert_equal(
+		{"data.release.maven_repos.policy_data_missing_new"},
+		checks._eligible_rule_keys(report),
+	)
+}
+
 test_new_rules_excludes_rules_in_before_snapshot if {
 	before := [_annotation("policy/release/test.rego", 10, "existing_rule", "2020-01-01T00:00:00Z", "deny")]
 	current := [
