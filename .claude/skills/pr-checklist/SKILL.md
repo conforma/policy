@@ -14,7 +14,7 @@ description: >
 - [ ] 100% test coverage on all changed `.rego` files
 - [ ] `make fmt` applied (no formatting diff)
 - [ ] `make generate-docs` run and output committed (if annotations changed)
-- [ ] New deny/warn rules have `effective_on` date set 2-4 weeks in the future
+- [ ] New deny/warn rules have `effective_on` date set at least 56 days (8 weeks) in the future
 - [ ] New rules added to appropriate `custom.collections`
 - [ ] `custom.depends_on` set if the rule requires another rule to pass first
 
