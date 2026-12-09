@@ -207,8 +207,8 @@ Rules included:
 * xref:packages/release_rpm_signature.adoc#rpm_signature__result_format[RPM Signature: Result format]        
 * xref:packages/release_rpm_signature.adoc#rpm_signature__rule_data_provided[RPM Signature: Rule data provided]        
 * xref:packages/release_rpm_signature.adoc#rpm_signature__rule_data_provided_v2[RPM Signature: Rule data provided (v2)]        
-* xref:packages/release_release_time_cve.adoc#release_time_cve__advisory_grace_period_expired[Release-time CVE checks: CVEs past their release-time grace period]        
-* xref:packages/release_release_time_cve.adoc#release_time_cve__runtime_data_format[Release-time CVE checks: Release-time CVE data format]        
+* xref:packages/release_release_time_cve.adoc#release_time_cve__no_blocking_cves[Release-time CVE checks: No blocking fixed CVEs]        
+* xref:packages/release_release_time_cve.adoc#release_time_cve__runtime_data_format[Release-time CVE checks: Release-time CVE data format problems]        
 * xref:packages/release_release_time_cve.adoc#release_time_cve__rule_data_provided[Release-time CVE checks: Release-time CVE leeway rule data provided]        
 * xref:packages/release_sbom_cyclonedx.adoc#sbom_cyclonedx__allowed[SBOM CycloneDX: Allowed]        
 * xref:packages/release_sbom_cyclonedx.adoc#sbom_cyclonedx__allowed_package_external_references[SBOM CycloneDX: Allowed package external references]        
@@ -477,8 +477,8 @@ Rules included:
 * xref:packages/release_rpm_signature.adoc#rpm_signature__result_format[RPM Signature: Result format]        
 * xref:packages/release_rpm_signature.adoc#rpm_signature__rule_data_provided[RPM Signature: Rule data provided]        
 * xref:packages/release_rpm_signature.adoc#rpm_signature__rule_data_provided_v2[RPM Signature: Rule data provided (v2)]        
-* xref:packages/release_release_time_cve.adoc#release_time_cve__advisory_grace_period_expired[Release-time CVE checks: CVEs past their release-time grace period]        
-* xref:packages/release_release_time_cve.adoc#release_time_cve__runtime_data_format[Release-time CVE checks: Release-time CVE data format]        
+* xref:packages/release_release_time_cve.adoc#release_time_cve__no_blocking_cves[Release-time CVE checks: No blocking fixed CVEs]        
+* xref:packages/release_release_time_cve.adoc#release_time_cve__runtime_data_format[Release-time CVE checks: Release-time CVE data format problems]        
 * xref:packages/release_release_time_cve.adoc#release_time_cve__rule_data_provided[Release-time CVE checks: Release-time CVE leeway rule data provided]        
 * xref:packages/pipeline_required_tasks.adoc#required_tasks__missing_required_task[Required tasks: Missing required task]        
 * xref:packages/pipeline_required_tasks.adoc#required_tasks__tasks_found[Required tasks: Pipeline contains tasks]        
@@ -722,7 +722,7 @@ a| This package defines rules to confirm that all RPM packages listed in SBOMs s
 a| This package provides rules for verifying the signatures of RPMs identified in the the SLSA Provenance attestation.
 
 | xref:packages/release_release_time_cve.adoc[release_time_cve]
-a| Check for fixed CRITICAL and IMPORTANT CVEs using CVE scan data produced at release-time by tasks in the collector pipeline, independently of the CVE scan report in build provenance, which is presumably older and hence less current than the release-time scan.
+a| Checks based on release-time CVE scan data produced by a collector pipeline running the "cve" collector. Note that we're using only release-time CVE scan data here, the build-time CVE scan is ignored. The main goal is to block the release of images with fixed "Critical" or "Important" CVEs when the fix has been available for longer than a particular grace period. It also produces non-blocking warnings about fixed "Critical" or "Important" as soon as they're detected.
 
 | xref:packages/release_sbom.adoc[sbom]
 a| Checks general properties of the SBOMs associated with the image being validated. More specific rules for SPDX and CycloneDX SBOMs are in separate packages.

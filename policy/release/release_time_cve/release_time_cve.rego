@@ -1,9 +1,13 @@
 # METADATA
 # title: Release-time CVE checks
 # description: >-
-#   Check for fixed CRITICAL and IMPORTANT CVEs using CVE scan data produced at release-time
-#   by tasks in the collector pipeline, independently of the CVE scan report in build
-#   provenance, which is presumably older and hence less current than the release-time scan.
+#   Checks based on release-time CVE scan data produced by a collector pipeline
+#   running the "cve" collector. Note that we're using only release-time CVE
+#   scan data here, the build-time CVE scan is ignored. The main goal is to
+#   block the release of images with fixed "Critical" or "Important" CVEs when
+#   the fix has been available for longer than a particular grace period. It
+#   also produces non-blocking warnings about fixed "Critical" or "Important"
+#   as soon as they're detected.
 package release_time_cve
 
 import rego.v1
@@ -14,53 +18,68 @@ import data.lib.rule_data
 import data.lib.time as lib_time
 
 # METADATA
-# title: CVEs past their release-time grace period
+# title: No blocking fixed CVEs
 # description: >-
-#   Block releases containing CVEs in RHSA advisories after the severity-specific
-#   grace period. Without configuration the defaults are 30 days for CRITICAL
-#   and 60 for IMPORTANT. If `release_time_cve_leeway` is configured,
-#   omitted severities have no grace period (0 days).
-#   Advisory data is expected in the `collector_data` runtime data key under `rhsa`.
-#   Only advisories listing input.component_name in their components apply.
+#   When a fixed CVE with "Critical" or "Important" severity is detected, and
+#   the fix has been available longer than the configured grace period for that
+#   severity, a violation will be produced. The default grace period is 30 days
+#   for "Critical" severity CVEs and 90 days for "Important" CVEs.
+#
 # custom:
-#   short_name: advisory_grace_period_expired
-#   failure_msg: '%s CVE %s in advisory %s was released on %s (grace period: %d days)'
-#   solution: Remediate the CVE before releasing the affected component.
-#   pipeline_intention:
-#   # Expected to run only in release pipeline
-#   - release
-#   - production
-#   - staging
-#   collections:
-#   - redhat
-#   - redhat_security
-#   # Roll this out initially as a warning. Expect to change this date earlier
-#   # once we are confident everything is working as expected
+#   short_name: no_blocking_cves
+#
+#   failure_msg: "Found %s CVE %s fixed by advisory %s released
+#     on %s, which is more than %d days ago"
+#
+#   solution: Apply the fix from the advisory to remediate the CVE,
+#     then rebuild the component
+#
+#   # This is expected to run in the release pipeline only since it
+#   # relies on collector data which wouldn't be present otherwise
+#   pipeline_intention: [release, production, staging]
+#
+#   collections: [redhat, redhat_security]
+#
+#   # Set the date far in the future because we want to roll this out initially
+#   # as a warning only. Expect to change this to an # earlier date once we are
+#   # confident everything is working as expected
 #   effective_on: 2027-07-01T00:00:00Z
 #
 deny contains result if {
+	# Skip if the pipline intention indicates we're not in a release pipeline
 	metadata.pipeline_intention_match(rego.metadata.chain())
 
-	rhsa := object.get(rule_data.runtime_data("collector_data"), "rhsa", {})
+	# Should look something like this:
+	#   {"CRITICAL": [], "IMPORTANT": [{"advisory": "RHSA-2026:109348",
+	#   "released_on": "2026-12-07T22:38:33Z", "cves": ["CVE-2026-124851"],
+	#   "components": ["cli-v09"]}]}
+	# (To see where this data comes from look at the inject-runtime-data step in
+	# the verify-conforma-konflux-ta and hack/inject-data-source.sh in cli repo.)
+	rhsa_data := object.get(rule_data.runtime_data("collector_data"), "rhsa", {})
+
 	some severity, grace_days in _grace_period_days
-	some advisory in rhsa[severity]
-	input.component_name in advisory.components
-	some cve in advisory.cves
+	some advisory_info in rhsa_data[severity]
+	input.component_name in advisory_info.components
+	some cve in advisory_info.cves
+
+	# Avoids producing an extra non-useful violation for a particular kind of
+	# malformed collector data, and removing it breaks some edge case testing
 	is_string(cve)
 	cve != ""
 
-	within_grace_period := _within_grace_period(advisory.released_on, severity)
+	# Check if we're within the configured grace period
+	within_grace_period := _within_grace_period(advisory_info.released_on, severity)
 	within_grace_period == false
 
 	result := metadata.result_helper_with_term(
 		rego.metadata.chain(),
-		[severity, cve, advisory.advisory, advisory.released_on, grace_days],
+		[severity, cve, advisory_info.advisory, advisory_info.released_on, grace_days],
 		cve,
 	)
 }
 
 # METADATA
-# title: Release-time CVE data format
+# title: Release-time CVE data format problems
 # description: >-
 #   Require runtime collector data with `rhsa` CRITICAL and IMPORTANT arrays and
 #   validate advisory IDs, release timestamps, CVE entries, and affected component

@@ -22,9 +22,9 @@ _format_result(message) := {
 }
 
 _result(severity, cve, advisory, released_on, days) := {
-	"code": "release_time_cve.advisory_grace_period_expired",
+	"code": "release_time_cve.no_blocking_cves",
 	"msg": sprintf(
-		"%s CVE %s in advisory %s was released on %s (grace period: %d days)",
+		"Found %s CVE %s fixed by advisory %s released on %s, which is more than %d days ago",
 		[severity, cve, advisory, released_on, days],
 	),
 	"term": cve,
