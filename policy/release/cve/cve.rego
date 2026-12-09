@@ -240,6 +240,28 @@ deny contains result if {
 	result := metadata.result_helper_with_severity(rego.metadata.chain(), [e.message], e.severity)
 }
 
+# METADATA
+# title: CVE vulnerability payload format
+# description: >-
+#   Clair vulnerability severity and fixed-version fields must be strings when present.
+#   Malformed values must not hide vulnerabilities from configured warning or blocking checks.
+# custom:
+#   short_name: payload_format
+#   failure_msg: '%s'
+#   solution: Ensure Clair vulnerability records contain correctly typed severity and fixed-version fields.
+#   effective_on: 2027-01-11T00:00:00Z
+#   collections:
+#   - minimal
+#   - redhat
+#   - redhat_security
+#   depends_on:
+#   - cve.cve_results_found
+deny contains result if {
+	_cve_levels_enabled
+	some message in _clair_payload_errors
+	result := metadata.result_helper(rego.metadata.chain(), [message])
+}
+
 # A sanity check for the data format. Clair reports
 # are expected to have a vulnerabilities key.
 _has_clair_vulnerabilities if {
@@ -473,4 +495,34 @@ _all_tpa_issues contains issue if {
 	some dep in source.dependencies
 	some trans_dep in dep.transitive
 	some issue in trans_dep.issues
+}
+
+_cve_levels_enabled if {
+	some key in object.keys(_levels_keys_patched)
+	levels := rule_data.get(key)
+	is_array(levels)
+	count(levels) > 0
+}
+
+_clair_payload_errors contains message if {
+	some report in _cve_scan_reports
+	some vuln in report.vulnerabilities
+	not is_object(vuln)
+	message := "Clair vulnerability records must be objects"
+}
+
+_clair_payload_errors contains message if {
+	some report in _cve_scan_reports
+	some vuln in report.vulnerabilities
+	is_object(vuln)
+	not is_string(object.get(vuln, "normalized_severity", "unknown"))
+	message := sprintf("Clair vulnerability %q has a non-string normalized_severity", [_name(vuln)])
+}
+
+_clair_payload_errors contains message if {
+	some report in _cve_scan_reports
+	some vuln in report.vulnerabilities
+	is_object(vuln)
+	not is_string(object.get(vuln, "fixed_in_version", ""))
+	message := sprintf("Clair vulnerability %q has a non-string fixed_in_version", [_name(vuln)])
 }

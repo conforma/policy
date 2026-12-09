@@ -53,6 +53,37 @@ deny contains result if {
 	result := metadata.result_helper_with_severity(rego.metadata.chain(), [error.message], error.severity)
 }
 
+# METADATA
+# title: allowed_rpm_build_dependency_sources format (v2)
+# description: >-
+#   Confirm the RPM dependency source allowlist is an array of strings using anchored regex patterns.
+# custom:
+#   short_name: allowed_rpm_build_dependency_sources_format_v2
+#   failure_msg: '%s'
+#   effective_on: 2027-01-11T00:00:00Z
+#   collections:
+#   - redhat_rpms
+#   - redhat_security
+#   - policy_data
+deny contains result if {
+	some error in _rule_data_errors_v2
+	result := metadata.result_helper_with_severity(rego.metadata.chain(), [error.message], error.severity)
+}
+
 _rule_data_errors contains error if {
 	some error in rule_data.anchoring_errors("allowed_rpm_build_dependency_sources")
+}
+
+_rule_data_errors_v2 contains error if {
+	some error in _rule_data_errors
+}
+
+_rule_data_errors_v2 contains error if {
+	value := rule_data.get("allowed_rpm_build_dependency_sources")
+	schema := {"type": "array", "items": {"type": "string"}}
+	some violation in json.match_schema(json.marshal(value), schema)[1]
+	error := {
+		"message": sprintf("Rule data allowed_rpm_build_dependency_sources has unexpected format: %s", [violation.error]),
+		"severity": "failure",
+	}
 }

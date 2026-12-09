@@ -23,7 +23,7 @@ test_success if {
 
 	# SLSA v1.0
 	_base_task := tekton_test.slsav1_task("rpm-ostree")
-	slsa_v1_task = tekton_test.with_results(
+	slsa_v1_task = tekton_test.with_params(
 		_base_task,
 		[{
 			"name": "BUILDER_IMAGE",
@@ -130,7 +130,13 @@ test_builder_image_param_failures if {
 		{"value": "registry.local/deprecated", "expires_on": "2099-01-01T00:00:00Z"},
 	]
 
-	assertions.assert_equal_results_no_collections(expected, rpm_ostree_task.deny) with input.attestations as attestations
+	successors := {object.union(result, {
+		"code": "rpm_ostree_task.builder_image_param_v2",
+		"effective_on": max([result.effective_on, "2027-01-11T00:00:00Z"]),
+	}) |
+		some result in expected
+	}
+	assertions.assert_equal_results_no_collections(expected | successors, rpm_ostree_task.deny) with input.attestations as attestations
 		with data.rule_data.allowed_rpm_ostree_builder_image_prefixes as allowed_prefixes
 }
 
@@ -203,4 +209,59 @@ test_rule_data_failures if {
 	}
 
 	assertions.assert_equal_results(expected, rpm_ostree_task.deny) with data.rule_data as rd
+}
+
+test_ec2239_builder_image_missing_and_malformed if {
+	baseline := _builder_shape_results({"BUILDER_IMAGE": "registry.local/builder:latest"})
+	count({r | some r in baseline; r.code == "rpm_ostree_task.builder_image_param"}) > 0
+
+	missing := _builder_shape_results({})
+	count({r | some r in missing; r.code == "rpm_ostree_task.builder_image_param_v2"}) > 0
+	count({r | some r in missing; r.code == "rpm_ostree_task.builder_image_param"}) == 0
+	every value in ["", null, 1, false, {}, [], "not-a-pinned-image"] {
+		results := _builder_shape_results({"BUILDER_IMAGE": value})
+		count({r | some r in results; r.code == "rpm_ostree_task.builder_image_param_v2"}) > 0
+	}
+}
+
+test_ec2239_builder_image_pinned_and_optional_controls if {
+	pinned := "registry.local/builder@sha256:abc0000000000000000000000000000000000000000000000000000000000abc"
+	assertions.assert_empty(_builder_shape_results({"BUILDER_IMAGE": pinned}))
+	assertions.assert_empty(_builder_shape_results({"BUILDER_IMAGE": pinned, "OPTIONAL": null}))
+
+	# An empty prefix list stays valid rule data. Preserve the legacy prefix-check
+	# outcome rather than changing that independent behavior in this fix.
+	empty_prefixes := _builder_results_with_prefixes({"BUILDER_IMAGE": pinned}, [])
+	assertions.assert_empty({r | some r in empty_prefixes; r.code == "rpm_ostree_task.rule_data"})
+	assertions.assert_empty({r | some r in empty_prefixes; contains(r.msg, "must provide BUILDER_IMAGE")})
+	legacy := {r.msg | some r in empty_prefixes; r.code == "rpm_ostree_task.builder_image_param"}
+	successor := {r.msg | some r in empty_prefixes; r.code == "rpm_ostree_task.builder_image_param_v2"}
+	assertions.assert_equal(legacy, successor)
+
+	results := _builder_results_with_prefixes({"BUILDER_IMAGE": pinned}, [{"value": "registry.local/builder", "expires_on": "2026-01-01T00:00:00Z"}])
+	successors := {r | some r in results; r.code == "rpm_ostree_task.builder_image_param_v2"}
+	count(successors) > 0
+	every result in successors {
+		result.effective_on == "2027-01-11T00:00:00Z"
+	}
+}
+
+_builder_shape_results(params) := _builder_results_with_prefixes(params, ["registry.local/builder"])
+
+# Shared test helper: substitute fixtures without repeating mocks in each test.
+_builder_results_with_prefixes(params, prefixes) := results if {
+	task_v02 := {
+		"name": "rpm-ostree",
+		"ref": {"kind": "Task", "name": "rpm-ostree"},
+		"invocation": {"parameters": params},
+	}
+	att_v02 := {"statement": {
+		"predicateType": "https://slsa.dev/provenance/v0.2",
+		"predicate": {"buildType": lib.tekton_pipeline_run, "buildConfig": {"tasks": [task_v02]}},
+	}}
+	params_v1 := [{"name": name, "value": value} | some name, value in params]
+	task_v1 := tekton_test.with_params(tekton_test.slsav1_task("rpm-ostree"), params_v1)
+	att_v1 := tekton_test.slsav1_attestation([task_v1])
+	results := rpm_ostree_task.deny with input.attestations as [att_v02, att_v1] # regal ignore:with-outside-test-context
+		with data.rule_data.allowed_rpm_ostree_builder_image_prefixes as prefixes # regal ignore:with-outside-test-context
 }

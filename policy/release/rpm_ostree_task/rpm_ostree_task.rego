@@ -57,6 +57,24 @@ deny contains result if {
 	result := metadata.result_helper_with_severity(rego.metadata.chain(), [e.message], e.severity)
 }
 
+# METADATA
+# title: Builder image parameter (v2)
+# description: >-
+#   Require the rpm-ostree BUILDER_IMAGE parameter to be a non-empty string, pinned to a digest,
+#   while preserving the existing prefix and expiration checks.
+# custom:
+#   short_name: builder_image_param_v2
+#   failure_msg: '%s'
+#   solution: Provide a non-empty BUILDER_IMAGE using a pinned image from a pre-approved location.
+#   effective_on: 2027-01-11T00:00:00Z
+#   collections:
+#   - redhat
+#   - redhat_security
+deny contains result if {
+	some error in _builder_image_param_errors_v2
+	result := _with_builder_effective_on_v2(metadata.result_helper(rego.metadata.chain(), [error.msg]), error)
+}
+
 # Detect when an image reference is not pinned to a digest.
 builder_image_param_errors contains error if {
 	some image in _builder_images
@@ -151,3 +169,29 @@ _with_effective_on(obj, record) := new_obj if {
 } else := obj
 
 _rule_data_key := "allowed_rpm_ostree_builder_image_prefixes"
+
+_builder_image_param_errors_v2 contains error if {
+	some error in builder_image_param_errors
+}
+
+_builder_image_param_errors_v2 contains error if {
+	some att in lib.pipelinerun_attestations
+	some task in tekton.tasks(att)
+	"rpm-ostree" in tekton.task_names(task)
+	not _has_builder_image(task)
+	error := {"msg": sprintf(
+		"rpm-ostree Task %q must provide BUILDER_IMAGE as a non-empty string",
+		[tekton.pipeline_task_name(task)],
+	)}
+}
+
+_has_builder_image(task) if {
+	value := tekton.task_param(task, "BUILDER_IMAGE")
+	is_string(value)
+	value != ""
+}
+
+# A prefix expiration must not enforce the successor before its migration date.
+_with_builder_effective_on_v2(result, error) := object.union(result, {"effective_on": error.effective_on}) if {
+	time.parse_rfc3339_ns(error.effective_on) > time.parse_rfc3339_ns(result.effective_on)
+} else := result

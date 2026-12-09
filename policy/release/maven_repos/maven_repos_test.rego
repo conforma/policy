@@ -84,12 +84,20 @@ test_spdx_default_fail if {
 }
 
 test_missing_rule_data if {
-	expected := {{
-		"code": "release.maven_repos.policy_data_missing",
-		"collections": ["redhat_maven", "redhat_security", "policy_data"],
-		"effective_on": "2022-01-01T00:00:00Z",
-		"msg": "Policy data is missing the required \"allowed_maven_repositories\" list",
-	}}
+	expected := {
+		{
+			"code": "release.maven_repos.policy_data_missing",
+			"collections": ["redhat_maven", "redhat_security", "policy_data"],
+			"effective_on": "2022-01-01T00:00:00Z",
+			"msg": "Policy data is missing the required \"allowed_maven_repositories\" list",
+		},
+		{
+			"code": "release.maven_repos.policy_data_missing_v2",
+			"collections": ["redhat_maven", "redhat_security", "policy_data"],
+			"effective_on": "2027-01-11T00:00:00Z",
+			"msg": "Policy data \"allowed_maven_repositories\" must be a non-empty array of repository URL strings",
+		},
+	}
 	assertions.assert_equal(maven_repos.deny, expected) with data.rule_data as {}
 }
 
@@ -216,4 +224,32 @@ test_repo_url_errors_mixed_permitted_and_unpermitted if {
 		with data.rule_data as mock_data
 
 	assertions.assert_equal(expected, result)
+}
+
+test_ec2239_maven_repository_members_must_be_strings if {
+	every allowed in [[1], [{}], [null], [[]], ["https://permitted.example/", false]] {
+		results := maven_repos.deny with data.rule_data as {"allowed_maven_repositories": allowed}
+			with sbom.cyclonedx_sboms as []
+			with sbom.spdx_sboms as []
+		assertions.assert_equal_results(results, {{
+			"code": "release.maven_repos.policy_data_missing_v2",
+			"msg": "Policy data \"allowed_maven_repositories\" must be a non-empty array of repository URL strings",
+		}})
+	}
+}
+
+test_ec2239_maven_repository_root_and_valid_controls if {
+	every allowed in [null, "repository", {}, []] {
+		results := maven_repos.deny with data.rule_data as {"allowed_maven_repositories": allowed}
+			with sbom.cyclonedx_sboms as []
+			with sbom.spdx_sboms as []
+		count({r | some r in results; r.code == "release.maven_repos.policy_data_missing"}) == 1
+		count({r | some r in results; r.code == "release.maven_repos.policy_data_missing_v2"}) == 1
+	}
+}
+
+test_ec2239_maven_repository_valid_control if {
+	assertions.assert_empty(maven_repos.deny) with data.rule_data as mock_data
+		with sbom.cyclonedx_sboms as []
+		with sbom.spdx_sboms as []
 }

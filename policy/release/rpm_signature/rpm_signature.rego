@@ -76,6 +76,23 @@ deny contains result if {
 	result := metadata.result_helper_with_severity(rego.metadata.chain(), [e.message], e.severity)
 }
 
+# METADATA
+# title: Result format (v2)
+# description: >-
+#   Confirm every RPMS_DATA result contains an object of integer signature-key counts.
+# custom:
+#   short_name: result_format_v2
+#   failure_msg: '%s'
+#   effective_on: 2027-01-11T00:00:00Z
+#   collections:
+#   - redhat
+#   - redhat_rpms
+#   - redhat_security
+deny contains result if {
+	some error in _result_format_errors_v2
+	result := metadata.result_helper(rego.metadata.chain(), [error])
+}
+
 _allowed_rpm_signature_keys := rule_data.get("allowed_rpm_signature_keys")
 
 _signature_keys contains key if {
@@ -138,3 +155,19 @@ _is_valid_key(key) if {
 }
 
 _rpms_data_result_name := "RPMS_DATA"
+
+_result_format_errors_v2 contains msg if {
+	some result in lib.results_named(_rpms_data_result_name)
+	schema := {
+		"$schema": "http://json-schema.org/draft-07/schema#",
+		"type": "object",
+		"required": ["keys"],
+		"properties": {"keys": {
+			"type": "object",
+			"patternProperties": {".*": {"type": "integer"}},
+		}},
+		"additionalProperties": true,
+	}
+	some violation in json.match_schema(json.marshal(result.value), schema)[1]
+	msg := sprintf("Task result has unexpected format: %s", [violation.error])
+}

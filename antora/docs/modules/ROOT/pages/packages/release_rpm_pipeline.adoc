@@ -17,3 +17,14 @@ The Tekton Task used specifies an invalid pipeline. The Task is annotated with `
 * FAILURE message: `Task %q uses invalid pipleline %s, which is not in the list of valid pipelines: %s`
 * Code: `rpm_pipeline.invalid_pipeline`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/rpm_pipeline/rpm_pipeline.rego#L20[Source, window="_blank"]
+
+[#rpm_pipeline__invalid_pipeline_v2]
+=== link:#rpm_pipeline__invalid_pipeline_v2[Task version invalid_pipeline (v2)]
+
+Reject a disallowed RPM pipeline or a malformed allowed_rpm_build_pipelines array.
+
+* Rule type: [rule-type-indicator failure]#FAILURE#
+* FAILURE message: `Task %q uses invalid pipleline %s, which is not in the list of valid pipelines: %s`
+* Code: `rpm_pipeline.invalid_pipeline_v2`
+* Effective from: `2027-01-11T00:00:00Z`
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/rpm_pipeline/rpm_pipeline.rego#L52[Source, window="_blank"]

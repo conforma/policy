@@ -67,6 +67,19 @@ Confirm that CVE scan task results (Clair, TPA, or roxctl) are present in the SL
 * Code: `cve.cve_results_found`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/cve/cve.rego#L188[Source, window="_blank"]
 
+[#cve__payload_format]
+=== link:#cve__payload_format[CVE vulnerability payload format]
+
+Clair vulnerability severity and fixed-version fields must be strings when present. Malformed values must not hide vulnerabilities from configured warning or blocking checks.
+
+*Solution*: Ensure Clair vulnerability records contain correctly typed severity and fixed-version fields.
+
+* Rule type: [rule-type-indicator failure]#FAILURE#
+* FAILURE message: `%s`
+* Code: `cve.payload_format`
+* Effective from: `2027-01-11T00:00:00Z`
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/cve/cve.rego#L243[Source, window="_blank"]
+
 [#cve__cve_warnings]
 === link:#cve__cve_warnings[Non-blocking CVE check]
 

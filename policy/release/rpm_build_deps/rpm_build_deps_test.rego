@@ -174,12 +174,20 @@ test_matches_any_multiple_patterns if {
 }
 
 test_anchoring_warning_unanchored_pattern if {
-	expected := {{
-		"code": "rpm_build_deps.allowed_rpm_build_dependency_sources_format",
-		# regal ignore:line-length
-		"msg": "Pattern \"download.example.com\" in allowed_rpm_build_dependency_sources is not effectively anchored with ^",
-		"severity": "warning",
-	}}
+	expected := {
+		{
+			"code": "rpm_build_deps.allowed_rpm_build_dependency_sources_format",
+			# regal ignore:line-length
+			"msg": "Pattern \"download.example.com\" in allowed_rpm_build_dependency_sources is not effectively anchored with ^",
+			"severity": "warning",
+		},
+		{
+			"code": "rpm_build_deps.allowed_rpm_build_dependency_sources_format_v2",
+			# regal ignore:line-length
+			"msg": "Pattern \"download.example.com\" in allowed_rpm_build_dependency_sources is not effectively anchored with ^",
+			"severity": "warning",
+		},
+	}
 	assertions.assert_equal_results(expected, rpm_build_deps.deny) with input.attestations as [_sbom_attestation_with_download_location("NOASSERTION")]
 		with data.lib.sbom._verified_sbom_attestations as [_sbom_attestation_with_download_location("NOASSERTION")]
 		with data.rule_data.allowed_rpm_build_dependency_sources as ["download.example.com"]
@@ -246,3 +254,31 @@ _mock_allowed_locations := [
 	"^https://files\\.pythonhosted\\.org/.*",
 	"^https://repo\\.maven\\.apache\\.org/maven2/.*",
 ]
+
+test_ec2239_rpm_sources_shape_cannot_hide_download_warning if {
+	att := _sbom_attestation_with_download_location("https://unpermitted.example/package.rpm")
+	baseline := rpm_build_deps.warn with input.attestations as [att]
+		with data.lib.sbom._verified_sbom_attestations as [att]
+		with data.rule_data.allowed_rpm_build_dependency_sources as ["^https://permitted.example/"]
+	count(baseline) == 1
+	every allowed in ["^https://permitted.example/", null, {}, 1, [1], [{}], [null]] {
+		results := rpm_build_deps.deny with input.attestations as [att]
+			with data.lib.sbom._verified_sbom_attestations as [att]
+			with data.rule_data.allowed_rpm_build_dependency_sources as allowed
+		format := {r | some r in results; r.code == "rpm_build_deps.allowed_rpm_build_dependency_sources_format_v2"}
+		count(format) > 0
+		every result in format {
+			"redhat_security" in result.collections
+			result.effective_on == "2027-01-11T00:00:00Z"
+		}
+	}
+}
+
+test_ec2239_rpm_sources_valid_and_noassertion_controls if {
+	att := _sbom_attestation_with_download_location("NOASSERTION")
+	every allowed in [[], ["^https://permitted.example/"]] {
+		assertions.assert_empty(rpm_build_deps.deny | rpm_build_deps.warn) with input.attestations as [att]
+			with data.lib.sbom._verified_sbom_attestations as [att]
+			with data.rule_data.allowed_rpm_build_dependency_sources as allowed
+	}
+}

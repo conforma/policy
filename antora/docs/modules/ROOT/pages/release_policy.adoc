@@ -39,6 +39,7 @@ Rules included:
 * xref:packages/release_cve.adoc#cve__cve_blockers[CVE checks: Blocking CVE check]        
 * xref:packages/release_cve.adoc#cve__unpatched_cve_blockers[CVE checks: Blocking unpatched CVE check]        
 * xref:packages/release_cve.adoc#cve__cve_results_found[CVE checks: CVE scan results found]        
+* xref:packages/release_cve.adoc#cve__payload_format[CVE checks: CVE vulnerability payload format]        
 * xref:packages/release_cve.adoc#cve__cve_warnings[CVE checks: Non-blocking CVE check]        
 * xref:packages/release_cve.adoc#cve__unpatched_cve_warnings[CVE checks: Non-blocking unpatched CVE check]        
 * xref:packages/release_cve.adoc#cve__rule_data_provided[CVE checks: Rule data provided]        
@@ -76,6 +77,7 @@ a| Include policy rules responsible for validating rule data.
 Rules included:
         
 * xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing[All maven artifacts have known repository URLs: Policy data validation]        
+* xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing_v2[All maven artifacts have known repository URLs: Policy data validation (v2)]        
 * xref:packages/release_attestation_type.adoc#attestation_type__known_attestation_types_provided[Attestation type: Known attestation types provided]        
 * xref:packages/release_base_image_registries.adoc#base_image_registries__allowed_registries_provided[Base image checks: Allowed base image registry prefixes list or signing identity was provided]        
 * xref:packages/release_buildah_build_task.adoc#buildah_build_task__disallowed_platform_patterns_pattern[Buildah build task: disallowed_platform_patterns format]        
@@ -86,6 +88,7 @@ Rules included:
 * xref:packages/release_labels.adoc#labels__rule_data_provided[Labels: Rule data provided]        
 * xref:packages/release_olm.adoc#olm__required_olm_features_annotations_provided[OLM: Required OLM feature annotations list provided]        
 * xref:packages/release_rpm_build_deps.adoc#rpm_build_deps__allowed_rpm_build_dependency_sources_format[RPM Build Dependencies: allowed_rpm_build_dependency_sources format]        
+* xref:packages/release_rpm_build_deps.adoc#rpm_build_deps__allowed_rpm_build_dependency_sources_format_v2[RPM Build Dependencies: allowed_rpm_build_dependency_sources format (v2)]        
 * xref:packages/release_rpm_repos.adoc#rpm_repos__rule_data_provided[RPM Repos: Known repo id list provided]        
 * xref:packages/release_rpm_signature.adoc#rpm_signature__rule_data_provided[RPM Signature: Rule data provided]        
 * xref:packages/release_release_time_cve.adoc#release_time_cve__rule_data_provided[Release-time CVE checks: Release-time CVE leeway rule data provided]        
@@ -133,6 +136,7 @@ Rules included:
 * xref:packages/release_cve.adoc#cve__cve_blockers[CVE checks: Blocking CVE check]        
 * xref:packages/release_cve.adoc#cve__unpatched_cve_blockers[CVE checks: Blocking unpatched CVE check]        
 * xref:packages/release_cve.adoc#cve__cve_results_found[CVE checks: CVE scan results found]        
+* xref:packages/release_cve.adoc#cve__payload_format[CVE checks: CVE vulnerability payload format]        
 * xref:packages/release_cve.adoc#cve__cve_warnings[CVE checks: Non-blocking CVE check]        
 * xref:packages/release_cve.adoc#cve__unpatched_cve_warnings[CVE checks: Non-blocking unpatched CVE check]        
 * xref:packages/release_cve.adoc#cve__rule_data_provided[CVE checks: Rule data provided]        
@@ -175,6 +179,7 @@ Rules included:
 * xref:packages/release_rpm_repos.adoc#rpm_repos__rule_data_provided[RPM Repos: Known repo id list provided]        
 * xref:packages/release_rpm_signature.adoc#rpm_signature__allowed[RPM Signature: Allowed RPM signature key]        
 * xref:packages/release_rpm_signature.adoc#rpm_signature__result_format[RPM Signature: Result format]        
+* xref:packages/release_rpm_signature.adoc#rpm_signature__result_format_v2[RPM Signature: Result format (v2)]        
 * xref:packages/release_rpm_signature.adoc#rpm_signature__rule_data_provided[RPM Signature: Rule data provided]        
 * xref:packages/release_release_time_cve.adoc#release_time_cve__advisory_grace_period_expired[Release-time CVE checks: CVEs past their release-time grace period]        
 * xref:packages/release_release_time_cve.adoc#release_time_cve__runtime_data_format[Release-time CVE checks: Release-time CVE data format]        
@@ -274,6 +279,7 @@ Rules included:
 * xref:packages/release_volatile_config.adoc#volatile_config__no_expiration[Volatile Configuration Warnings: Volatile rule has no expiration]        
 * xref:packages/release_volatile_config.adoc#volatile_config__pending_rule[Volatile Configuration Warnings: Volatile rule pending activation]        
 * xref:packages/release_rpm_ostree_task.adoc#rpm_ostree_task__builder_image_param[rpm-ostree Task: Builder image parameter]        
+* xref:packages/release_rpm_ostree_task.adoc#rpm_ostree_task__builder_image_param_v2[rpm-ostree Task: Builder image parameter (v2)]        
 * xref:packages/release_rpm_ostree_task.adoc#rpm_ostree_task__rule_data[rpm-ostree Task: Rule data]
 
 | [#redhat_maven]`redhat_maven`
@@ -281,8 +287,10 @@ a| Ruleset for validating artifacts built via Red Hat Maven repositories.
 
 Rules included:
         
+* xref:packages/release_maven_repos.adoc#maven_repos__component_purl_format[All maven artifacts have known repository URLs: Component PURL format]        
 * xref:packages/release_maven_repos.adoc#maven_repos__deny_unpermitted_urls[All maven artifacts have known repository URLs: Known Repository URLs]        
-* xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing[All maven artifacts have known repository URLs: Policy data validation]
+* xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing[All maven artifacts have known repository URLs: Policy data validation]        
+* xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing_v2[All maven artifacts have known repository URLs: Policy data validation (v2)]
 
 | [#redhat_rpms]`redhat_rpms`
 a| Include the set of policy rules required for building Red Hat RPMs.
@@ -300,11 +308,14 @@ Rules included:
 * xref:packages/release_provenance_materials.adoc#provenance_materials__git_clone_task_found[Provenance Materials: Git clone task found]        
 * xref:packages/release_rpm_build_deps.adoc#rpm_build_deps__download_location_valid[RPM Build Dependencies: Builds have valid download locations]        
 * xref:packages/release_rpm_build_deps.adoc#rpm_build_deps__allowed_rpm_build_dependency_sources_format[RPM Build Dependencies: allowed_rpm_build_dependency_sources format]        
+* xref:packages/release_rpm_build_deps.adoc#rpm_build_deps__allowed_rpm_build_dependency_sources_format_v2[RPM Build Dependencies: allowed_rpm_build_dependency_sources format (v2)]        
 * xref:packages/release_rpm_pipeline.adoc#rpm_pipeline__invalid_pipeline[RPM Pipeline: Task version invalid_pipeline]        
+* xref:packages/release_rpm_pipeline.adoc#rpm_pipeline__invalid_pipeline_v2[RPM Pipeline: Task version invalid_pipeline (v2)]        
 * xref:packages/release_rpm_repos.adoc#rpm_repos__ids_known[RPM Repos: All rpms have known repo ids]        
 * xref:packages/release_rpm_repos.adoc#rpm_repos__rule_data_provided[RPM Repos: Known repo id list provided]        
 * xref:packages/release_rpm_signature.adoc#rpm_signature__allowed[RPM Signature: Allowed RPM signature key]        
 * xref:packages/release_rpm_signature.adoc#rpm_signature__result_format[RPM Signature: Result format]        
+* xref:packages/release_rpm_signature.adoc#rpm_signature__result_format_v2[RPM Signature: Result format (v2)]        
 * xref:packages/release_rpm_signature.adoc#rpm_signature__rule_data_provided[RPM Signature: Rule data provided]        
 * xref:packages/release_sbom_cyclonedx.adoc#sbom_cyclonedx__allowed[SBOM CycloneDX: Allowed]        
 * xref:packages/release_sbom_cyclonedx.adoc#sbom_cyclonedx__allowed_package_external_references[SBOM CycloneDX: Allowed package external references]        
@@ -357,8 +368,10 @@ a| Include the set of policy rules mapped to a Red Hat ProdSec requirement.
 
 Rules included:
         
+* xref:packages/release_maven_repos.adoc#maven_repos__component_purl_format[All maven artifacts have known repository URLs: Component PURL format]        
 * xref:packages/release_maven_repos.adoc#maven_repos__deny_unpermitted_urls[All maven artifacts have known repository URLs: Known Repository URLs]        
 * xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing[All maven artifacts have known repository URLs: Policy data validation]        
+* xref:packages/release_maven_repos.adoc#maven_repos__policy_data_missing_v2[All maven artifacts have known repository URLs: Policy data validation (v2)]        
 * xref:packages/release_attestation_type.adoc#attestation_type__known_attestation_type[Attestation type: Known attestation type found]        
 * xref:packages/release_attestation_type.adoc#attestation_type__known_attestation_type_v2[Attestation type: Known attestation type found (v2)]        
 * xref:packages/release_attestation_type.adoc#attestation_type__known_attestation_types_provided[Attestation type: Known attestation types provided]        
@@ -373,6 +386,7 @@ Rules included:
 * xref:packages/release_cve.adoc#cve__cve_blockers[CVE checks: Blocking CVE check]        
 * xref:packages/release_cve.adoc#cve__unpatched_cve_blockers[CVE checks: Blocking unpatched CVE check]        
 * xref:packages/release_cve.adoc#cve__cve_results_found[CVE checks: CVE scan results found]        
+* xref:packages/release_cve.adoc#cve__payload_format[CVE checks: CVE vulnerability payload format]        
 * xref:packages/release_cve.adoc#cve__rule_data_provided[CVE checks: Rule data provided]        
 * xref:packages/release_external_parameters.adoc#external_parameters__pipeline_run_params[External parameters: Pipeline run params]        
 * xref:packages/release_external_parameters.adoc#external_parameters__pipeline_run_params_provided[External parameters: PipelineRun params provided]        
@@ -415,11 +429,14 @@ Rules included:
 * xref:packages/release_rhtap_multi_ci.adoc#rhtap_multi_ci__attestation_format[RHTAP Multi-CI: SLSA Provenance Attestation Format]        
 * xref:packages/release_rhtap_multi_ci.adoc#rhtap_multi_ci__attestation_found[RHTAP Multi-CI: SLSA Provenance Attestation Found]        
 * xref:packages/release_rpm_build_deps.adoc#rpm_build_deps__download_location_valid[RPM Build Dependencies: Builds have valid download locations]        
+* xref:packages/release_rpm_build_deps.adoc#rpm_build_deps__allowed_rpm_build_dependency_sources_format_v2[RPM Build Dependencies: allowed_rpm_build_dependency_sources format (v2)]        
 * xref:packages/release_rpm_pipeline.adoc#rpm_pipeline__invalid_pipeline[RPM Pipeline: Task version invalid_pipeline]        
+* xref:packages/release_rpm_pipeline.adoc#rpm_pipeline__invalid_pipeline_v2[RPM Pipeline: Task version invalid_pipeline (v2)]        
 * xref:packages/release_rpm_repos.adoc#rpm_repos__ids_known[RPM Repos: All rpms have known repo ids]        
 * xref:packages/release_rpm_repos.adoc#rpm_repos__rule_data_provided[RPM Repos: Known repo id list provided]        
 * xref:packages/release_rpm_signature.adoc#rpm_signature__allowed[RPM Signature: Allowed RPM signature key]        
 * xref:packages/release_rpm_signature.adoc#rpm_signature__result_format[RPM Signature: Result format]        
+* xref:packages/release_rpm_signature.adoc#rpm_signature__result_format_v2[RPM Signature: Result format (v2)]        
 * xref:packages/release_rpm_signature.adoc#rpm_signature__rule_data_provided[RPM Signature: Rule data provided]        
 * xref:packages/release_release_time_cve.adoc#release_time_cve__advisory_grace_period_expired[Release-time CVE checks: CVEs past their release-time grace period]        
 * xref:packages/release_release_time_cve.adoc#release_time_cve__runtime_data_format[Release-time CVE checks: Release-time CVE data format]        
@@ -521,6 +538,7 @@ Rules included:
 * xref:packages/release_trusted_task.adoc#trusted_task__valid_trusted_artifact_inputs[Trusted Task checks: Trusted Artifact produced in pipeline]        
 * xref:packages/release_trusted_task.adoc#trusted_task__trusted_parameters[Trusted Task checks: Trusted parameters]        
 * xref:packages/release_rpm_ostree_task.adoc#rpm_ostree_task__builder_image_param[rpm-ostree Task: Builder image parameter]        
+* xref:packages/release_rpm_ostree_task.adoc#rpm_ostree_task__builder_image_param_v2[rpm-ostree Task: Builder image parameter (v2)]        
 * xref:packages/release_rpm_ostree_task.adoc#rpm_ostree_task__rule_data[rpm-ostree Task: Rule data]
 
 | [#rhtap-multi-ci]`rhtap-multi-ci`
