@@ -37,15 +37,15 @@ test_release_denies_cves_past_their_grace_periods if {
 			_advisory("RHSA-2026:52036", "2026-10-03T14:37:22Z", ["CVE-2024-8765"]),
 		],
 		"IMPORTANT": [
-			_advisory("RHSA-2026:55440", "2026-08-30T14:37:22Z", ["CVE-2024-2345"]),
-			_advisory("RHSA-2026:55441", "2026-10-01T14:37:22Z", ["CVE-2024-9999"]),
+			_advisory("RHSA-2026:55440", "2026-07-30T14:37:22Z", ["CVE-2024-2345"]),
+			_advisory("RHSA-2026:55441", "2026-08-30T14:37:22Z", ["CVE-2024-9999"]),
 		],
 	}}
 
 	expected := {
 		_result("CRITICAL", "CVE-2024-1234", "RHSA-2026:58936", "2026-08-03T14:37:22Z", 30),
 		_result("CRITICAL", "CVE-2024-1235", "RHSA-2026:58936", "2026-08-03T14:37:22Z", 30),
-		_result("IMPORTANT", "CVE-2024-2345", "RHSA-2026:55440", "2026-08-30T14:37:22Z", 60),
+		_result("IMPORTANT", "CVE-2024-2345", "RHSA-2026:55440", "2026-07-30T14:37:22Z", 90),
 	}
 	assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as scan
 		with data.rule_data.pipeline_intention as "release"
@@ -54,7 +54,7 @@ test_release_denies_cves_past_their_grace_periods if {
 }
 
 test_snapshot_advisories_are_scoped_to_each_component if {
-	released_on := "2026-08-03T14:37:22Z"
+	released_on := "2026-07-03T14:37:22Z"
 	scan := {"rhsa": {
 		"CRITICAL": [
 			_advisory("a-only", released_on, ["CVE-2024-1001"]),
@@ -65,7 +65,7 @@ test_snapshot_advisories_are_scoped_to_each_component if {
 			{"components": ["konflux-component-a", "konflux-component-b"]},
 		)],
 	}}
-	shared := _result("IMPORTANT", "CVE-2024-1003", "shared", released_on, 60)
+	shared := _result("IMPORTANT", "CVE-2024-1003", "shared", released_on, 90)
 	cases := [
 		{"name": "konflux-component-a", "expected": {shared, _result("CRITICAL", "CVE-2024-1001", "a-only", released_on, 30)}},
 		{"name": "konflux-component-b", "expected": {shared, _result("CRITICAL", "CVE-2024-1002", "b-only", released_on, 30)}},
@@ -117,32 +117,32 @@ test_within_grace_period if {
 		false,
 	) with data.config.policy.when_ns as _now
 	assertions.assert_equal(
-		release_time_cve._within_grace_period("2026-10-01T14:37:22Z", "IMPORTANT"),
+		release_time_cve._within_grace_period("2026-08-30T14:37:22Z", "IMPORTANT"),
 		true,
 	) with data.config.policy.when_ns as _now
 	assertions.assert_equal(
-		release_time_cve._within_grace_period("2026-08-30T14:37:22Z", "IMPORTANT"),
+		release_time_cve._within_grace_period("2026-07-30T14:37:22Z", "IMPORTANT"),
 		false,
 	) with data.config.policy.when_ns as _now
 }
 
 test_grace_period_boundaries if {
 	critical_at_30_days := time.format([time.add_date(_now, 0, 0, -30), "UTC", "2006-01-02T15:04:05Z07:00"])
-	important_at_60_days := time.format([time.add_date(_now, 0, 0, -60), "UTC", "2006-01-02T15:04:05Z07:00"])
+	important_at_90_days := time.format([time.add_date(_now, 0, 0, -90), "UTC", "2006-01-02T15:04:05Z07:00"])
 	scan := {"rhsa": {
 		"CRITICAL": [
 			_advisory("at-30", critical_at_30_days, ["CVE-2024-0001"]),
 			_advisory("under-30", "2026-09-30T14:37:23Z", ["CVE-2024-0002"]),
 		],
 		"IMPORTANT": [
-			_advisory("at-60", important_at_60_days, ["CVE-2024-0003"]),
-			_advisory("under-60", "2026-08-31T14:37:23Z", ["CVE-2024-0004"]),
+			_advisory("at-90", important_at_90_days, ["CVE-2024-0003"]),
+			_advisory("under-90", "2026-08-01T14:37:23Z", ["CVE-2024-0004"]),
 		],
 	}}
 
 	expected := {
 		_result("CRITICAL", "CVE-2024-0001", "at-30", critical_at_30_days, 30),
-		_result("IMPORTANT", "CVE-2024-0003", "at-60", important_at_60_days, 60),
+		_result("IMPORTANT", "CVE-2024-0003", "at-90", important_at_90_days, 90),
 	}
 	assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as scan
 		with data.rule_data.pipeline_intention as "release"
