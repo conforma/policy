@@ -37,7 +37,8 @@ LICENSE_IGNORE=-ignore '.git/**' -ignore '.idea/**' \
 	-ignore '.fullsend/config.yaml' \
 	-ignore '.github/workflows/fullsend.yaml' \
 	-ignore '.github/workflows/prioritize.yml' \
-	-ignore '.github/workflows/fullsend-fork-pr.yaml'
+	-ignore '.github/workflows/fullsend-fork-pr.yaml' \
+	-ignore '.github/workflows/fullsend-poll-jira.yml'
 
 TEST_FILES = $(DATA_DIR)/rule_data.yml $(POLICY_DIR) checks
 
