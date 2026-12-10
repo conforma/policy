@@ -414,6 +414,7 @@ deny contains result if {
 #   - minimal
 #   - redhat
 #   - redhat_rpms
+#   - redhat_security
 #   effective_on: 2026-08-01T00:00:00Z
 deny contains result if {
 	some s in sbom.cyclonedx_sboms
