@@ -163,6 +163,10 @@ conventions-check: ## Check Rego policy files for convention violations
 	@OUT=$$($(OPA) eval --data checks --data $(POLICY_DIR)/lib --input <($(OPA) inspect . -a -f json) 'data.checks.violation[_]' --format raw); \
 	if [[ -n "$${OUT}" ]]; then echo "$${OUT}"; exit 1; fi
 
+.PHONY: new-policy-lead-time-check
+new-policy-lead-time-check: ## Check that new policy rules allow sufficient lead time
+	@OPA='$(OPA)' ./hack/check-new-policy-lead-time.sh
+
 .PHONY: ready
 ready: fmt-amend ## Amend current commit with fmt changes
 
@@ -244,7 +248,7 @@ check-go-directive: ## Check that all go.mod files declare the same go directive
 	@hack/check-go-directive.sh
 
 .PHONY: ci
-ci: quiet-test acceptance opa-check conventions-check fmt-check lint regal-test generate-docs check-go-directive ## Runs all checks and tests
+ci: quiet-test acceptance opa-check conventions-check new-policy-lead-time-check fmt-check lint regal-test generate-docs check-go-directive ## Runs all checks and tests
 
 #--------------------------------------------------------------------
 
