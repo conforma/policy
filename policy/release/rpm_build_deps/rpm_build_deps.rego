@@ -47,6 +47,7 @@ matches_any(branch, valid_locations) if {
 #   collections:
 #   - redhat_rpms
 #   - policy_data
+#   - redhat_security
 #
 deny contains result if {
 	some error in _rule_data_errors
