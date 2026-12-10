@@ -167,14 +167,17 @@ test_configured_leeway_overrides_defaults if {
 		with input.component_name as "konflux-component-a"
 }
 
-test_partial_leeway_override_uses_zero_for_omitted_severities if {
+test_partial_leeway_override_uses_defaults_for_omitted_severities if {
 	scan := {"rhsa": {
 		"CRITICAL": [_advisory("at-1", "2026-10-29T14:37:22Z", ["CVE-2024-0012"])],
-		"IMPORTANT": [_advisory("recent-important", "2026-10-30T14:37:21Z", ["CVE-2024-0013"])],
+		"IMPORTANT": [
+			_advisory("recent-important", "2026-10-30T14:37:21Z", ["CVE-2024-0013"]),
+			_advisory("expired-important", "2026-07-30T14:37:22Z", ["CVE-2024-0016"]),
+		],
 	}}
 	expected := {
 		_result("CRITICAL", "CVE-2024-0012", "at-1", "2026-10-29T14:37:22Z", 1),
-		_result("IMPORTANT", "CVE-2024-0013", "recent-important", "2026-10-30T14:37:21Z", 0),
+		_result("IMPORTANT", "CVE-2024-0016", "expired-important", "2026-07-30T14:37:22Z", 90),
 	}
 	assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as scan
 		with data.rule_data__configuration__.release_time_cve_leeway as {"CRITICAL": 1}
@@ -183,15 +186,29 @@ test_partial_leeway_override_uses_zero_for_omitted_severities if {
 		with input.component_name as "konflux-component-a"
 }
 
+test_grace_period_days_merges_defaults if {
+	cases := [
+		{"configured": {}, "expected": {"CRITICAL": 30, "IMPORTANT": 90}},
+		{"configured": {"CRITICAL": 1}, "expected": {"CRITICAL": 1, "IMPORTANT": 90}},
+		{"configured": {"IMPORTANT": 3}, "expected": {"CRITICAL": 30, "IMPORTANT": 3}},
+		{"configured": {"CRITICAL": 0}, "expected": {"CRITICAL": 0, "IMPORTANT": 90}},
+		{"configured": {"IMPORTANT": 0}, "expected": {"CRITICAL": 30, "IMPORTANT": 0}},
+		{"configured": {"CRITICAL": 0, "IMPORTANT": 0}, "expected": {"CRITICAL": 0, "IMPORTANT": 0}},
+	]
+	every tc in cases {
+		assertions.assert_equal(release_time_cve._grace_period_days, tc.expected) with data.rule_data__configuration__.release_time_cve_leeway as tc.configured
+	}
+}
+
 test_grace_period_days_excludes_unknown_severities if {
 	assertions.assert_equal(release_time_cve._grace_period_days, {
 		"CRITICAL": 1,
-		"IMPORTANT": 0,
+		"IMPORTANT": 90,
 	}) with data.rule_data__configuration__.release_time_cve_leeway as {"CRITICAL": 1, "UNKNOWN": 10}
 }
 
 test_grace_period_days_preserves_non_object_values if {
-	every configured in [[], "invalid", 42, null] {
+	every configured in [[], "invalid", 42, null, false, true] {
 		assertions.assert_equal(release_time_cve._grace_period_days, configured) with data.rule_data__configuration__.release_time_cve_leeway as configured
 	}
 }
@@ -259,6 +276,29 @@ test_leeway_rule_data_not_an_object if {
 	}}
 	assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__ as {}
 		with data.rule_data__configuration__.release_time_cve_leeway as []
+}
+
+test_non_object_leeway_reports_format_error_without_cve_results if {
+	scan := {"rhsa": {
+		"CRITICAL": [
+			_advisory("expired-critical", "2026-08-03T14:37:22Z", ["CVE-2024-0017"]),
+			_advisory("recent-critical", "2026-10-03T14:37:22Z", ["CVE-2024-0018"]),
+		],
+		"IMPORTANT": [
+			_advisory("expired-important", "2026-07-30T14:37:22Z", ["CVE-2024-0019"]),
+			_advisory("recent-important", "2026-08-30T14:37:22Z", ["CVE-2024-0020"]),
+		],
+	}}
+	expected := {{
+		"code": "release_time_cve.rule_data_provided",
+		"msg": "Rule data release_time_cve_leeway has unexpected format: (Root): Invalid type. Expected: object, given: array",
+		"severity": "failure",
+	}}
+	assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as scan
+		with data.rule_data__configuration__.release_time_cve_leeway as []
+		with data.rule_data.pipeline_intention as "release"
+		with data.config.policy.when_ns as _now
+		with input.component_name as "konflux-component-a"
 }
 
 test_no_denials_on_other_pipelines if {

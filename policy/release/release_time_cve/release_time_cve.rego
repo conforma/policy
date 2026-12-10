@@ -213,21 +213,26 @@ _runtime_data_errors contains message if {
 }
 
 _rule_data_key := "release_time_cve_leeway"
+_known_default_grace_periods := rule_data.defaults[_rule_data_key]
+_expected_grace_period_keys := object.keys(_known_default_grace_periods)
+_configured_grace_periods := rule_data.get(_rule_data_key)
 
-# With no override, rule_data.get supplies the usual severity defaults. For
-# partial overrides, omitted supported severities have zero days of leeway.
-# Only supported severities participate in enforcement; validate the original
-# configuration separately so unknown keys are still reported.
-_grace_period_days := object.union(zero_days, object.filter(configured, supported)) if {
-	configured := rule_data.get(_rule_data_key)
-	is_object(configured)
-	supported := object.keys(rule_data.defaults[_rule_data_key])
-	zero_days := {severity: 0 | some severity in supported}
-} else := rule_data.get(_rule_data_key)
+# If the configured grace periods is missing an expected key we merge
+# in the default value for it. Also we filter out any unexpected keys.
+# Should look something like this: {"CRITICAL": 30, "IMPORTANT": 90}.
+_grace_period_days := sanitized_grace_periods if {
+	# Only do the sanitizing if its an object. If it's anything
+	# else then _rule_data_errors should produce a violation
+	is_object(_configured_grace_periods)
+	sanitized_grace_periods := object.union(
+		_known_default_grace_periods,
+		object.filter(_configured_grace_periods, _expected_grace_period_keys),
+	)
+} else := _configured_grace_periods
 
 _rule_data_errors contains error if {
 	days_schema := {"type": "integer", "minimum": 0}
-	some e in j.validate_schema(rule_data.get(_rule_data_key), {
+	some e in j.validate_schema(_configured_grace_periods, {
 		"$schema": "http://json-schema.org/draft-07/schema#",
 		"type": "object",
 		"properties": {
