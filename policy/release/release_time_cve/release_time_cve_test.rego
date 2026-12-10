@@ -17,8 +17,15 @@ _advisory(id, released_on, cves) := {
 _collector(scan) := {"rhsa": object.union({"CRITICAL": [], "IMPORTANT": []}, scan.rhsa)}
 
 _format_result(message) := {
-	"code": "release_time_cve.runtime_data_format",
-	"msg": sprintf("Release-time CVE data has unexpected format: %s", [message]),
+	"code": "release_time_cve.data_present_and_valid",
+	"msg": sprintf("Release-time CVE check data problem: %s", [message]),
+	"severity": "failure",
+}
+
+_leeway_result(message, severity) := {
+	"code": "release_time_cve.data_present_and_valid",
+	"msg": sprintf("Rule data release_time_cve_leeway problem: %s", [message]),
+	"severity": severity,
 }
 
 _result(severity, cve, advisory, released_on, days) := {
@@ -100,7 +107,7 @@ test_collector_validation_includes_other_components if {
 		{"components": ["konflux-component-b"]},
 	)
 	scan := _collector({"rhsa": {"CRITICAL": [advisory]}})
-	expected := {_format_result("collector_data.rhsa.CRITICAL.0.released_on: Does not match format 'date-time'")}
+	expected := {_format_result("CRITICAL.0.released_on: Does not match format 'date-time'")}
 	assertions.assert_equal_results(release_time_cve.deny, expected) with input.component_name as "konflux-component-a"
 		with data.rule_data__runtime__.collector_data as scan
 		with data.rule_data.pipeline_intention as "release"
@@ -221,12 +228,8 @@ test_unknown_leeway_severity_warns_without_enforcing_it if {
 	}}
 	expected := {
 		_result("CRITICAL", "CVE-2024-0014", "critical", "2026-08-03T14:37:22Z", 1),
-		_format_result("collector_data.rhsa: Additional property UNKNOWN is not allowed"),
-		{
-			"code": "release_time_cve.rule_data_provided",
-			"msg": "Rule data release_time_cve_leeway has unexpected format: (Root): Additional property UNKNOWN is not allowed",
-			"severity": "warning",
-		},
+		_format_result("(Root): Additional property UNKNOWN is not allowed"),
+		_leeway_result("(Root): Additional property UNKNOWN is not allowed", "warning"),
 	}
 	assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as scan
 		with data.rule_data__configuration__.release_time_cve_leeway as {"CRITICAL": 1, "UNKNOWN": 10}
@@ -248,32 +251,16 @@ test_leeway_rule_data_invalid if {
 		"UNKNOWN": 10,
 	}
 	expected := {
-		{
-			"code": "release_time_cve.rule_data_provided",
-			"msg": "Rule data release_time_cve_leeway has unexpected format: IMPORTANT: Invalid type. Expected: integer, given: string",
-			"severity": "failure",
-		},
-		{
-			"code": "release_time_cve.rule_data_provided",
-			"msg": "Rule data release_time_cve_leeway has unexpected format: CRITICAL: Must be greater than or equal to 0",
-			"severity": "failure",
-		},
-		{
-			"code": "release_time_cve.rule_data_provided",
-			"msg": "Rule data release_time_cve_leeway has unexpected format: (Root): Additional property UNKNOWN is not allowed",
-			"severity": "warning",
-		},
+		_leeway_result("IMPORTANT: Invalid type. Expected: integer, given: string", "failure"),
+		_leeway_result("CRITICAL: Must be greater than or equal to 0", "failure"),
+		_leeway_result("(Root): Additional property UNKNOWN is not allowed", "warning"),
 	}
 	assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__ as {}
 		with data.rule_data__configuration__.release_time_cve_leeway as leeway
 }
 
 test_leeway_rule_data_not_an_object if {
-	expected := {{
-		"code": "release_time_cve.rule_data_provided",
-		"msg": "Rule data release_time_cve_leeway has unexpected format: (Root): Invalid type. Expected: object, given: array",
-		"severity": "failure",
-	}}
+	expected := {_leeway_result("(Root): Invalid type. Expected: object, given: array", "failure")}
 	assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__ as {}
 		with data.rule_data__configuration__.release_time_cve_leeway as []
 }
@@ -289,11 +276,7 @@ test_non_object_leeway_reports_format_error_without_cve_results if {
 			_advisory("recent-important", "2026-08-30T14:37:22Z", ["CVE-2024-0020"]),
 		],
 	}}
-	expected := {{
-		"code": "release_time_cve.rule_data_provided",
-		"msg": "Rule data release_time_cve_leeway has unexpected format: (Root): Invalid type. Expected: object, given: array",
-		"severity": "failure",
-	}}
+	expected := {_leeway_result("(Root): Invalid type. Expected: object, given: array", "failure")}
 	assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as scan
 		with data.rule_data__configuration__.release_time_cve_leeway as []
 		with data.rule_data.pipeline_intention as "release"
@@ -319,11 +302,11 @@ test_invalid_advisory_fields_report_all_format_problems if {
 		_advisory("invalid-date", "not-a-date", ["CVE-2024-1234"]),
 	]}})
 	expected := {
-		_format_result("collector_data.rhsa.CRITICAL.0.cves: Array must have at least 1 items"),
-		_format_result("collector_data.rhsa.CRITICAL.1.cves.0: String length must be greater than or equal to 1"),
-		_format_result("collector_data.rhsa.CRITICAL.1.cves.1: Invalid type. Expected: string, given: integer"),
-		_format_result("collector_data.rhsa.CRITICAL.1.cves.2: Invalid type. Expected: string, given: null"),
-		_format_result("collector_data.rhsa.CRITICAL.2.released_on: Does not match format 'date-time'"),
+		_format_result("CRITICAL.0.cves: Array must have at least 1 items"),
+		_format_result("CRITICAL.1.cves.0: String length must be greater than or equal to 1"),
+		_format_result("CRITICAL.1.cves.1: Invalid type. Expected: string, given: integer"),
+		_format_result("CRITICAL.1.cves.2: Invalid type. Expected: string, given: null"),
+		_format_result("CRITICAL.2.released_on: Does not match format 'date-time'"),
 	}
 	assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as scan
 		with data.rule_data.pipeline_intention as "release"
@@ -335,7 +318,7 @@ test_missing_advisory_fields_report_format_problems if {
 	advisory := _advisory("recent", "2026-10-03T14:37:22Z", ["CVE-2024-1234"])
 	every field in ["advisory", "released_on", "cves", "components"] {
 		scan := _collector({"rhsa": {"CRITICAL": [object.remove(advisory, [field])]}})
-		expected := {_format_result(sprintf("collector_data.rhsa.CRITICAL.0: %s is required", [field]))}
+		expected := {_format_result(sprintf("CRITICAL.0: %s is required", [field]))}
 		assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as scan
 			with data.rule_data.pipeline_intention as "release"
 			with data.config.policy.when_ns as _now
@@ -343,15 +326,38 @@ test_missing_advisory_fields_report_format_problems if {
 	}
 }
 
+test_non_object_runtime_namespace if {
+	expected := {_format_result("data.rule_data__runtime__ is required and must be an object")}
+	every runtime in [null, [], "invalid", `{"collector_data":{"rhsa":{"CRITICAL":[],"IMPORTANT":[]}}}`, 42, false, true] {
+		assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__ as runtime
+			with data.rule_data.pipeline_intention as "release"
+			with input.component_name as "konflux-component-a"
+	}
+}
+
+test_non_object_collector_data if {
+	expected := {_format_result("data.rule_data__runtime__.collector_data is required and must be an object")}
+	every collector_data in [null, [], "invalid", `{"rhsa":{"CRITICAL":[],"IMPORTANT":[]}}`, 42, false, true] {
+		assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as collector_data
+			with data.rule_data.pipeline_intention as "release"
+			with input.component_name as "konflux-component-a"
+	}
+}
+
+test_non_object_rhsa if {
+	expected := {_format_result("data.rule_data__runtime__.collector_data.rhsa is required and must be an object")}
+	every rhsa in [null, [], "invalid", `{"CRITICAL":[],"IMPORTANT":[]}`, 42, false, true, [[_advisory("invalid", "2026-08-03", ["CVE-2024-1234"])]]] {
+		assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as {"rhsa": rhsa}
+			with data.rule_data.pipeline_intention as "release"
+			with input.component_name as "konflux-component-a"
+	}
+}
+
 test_invalid_runtime_structure if {
 	cases := [
-		{"runtime": null, "message": "rule_data__runtime__ is required and must be an object"},
-		{"runtime": [], "message": "(Root): Invalid type. Expected: object, given: array"},
-		{"runtime": {}, "message": "(Root): collector_data is required"},
-		{"runtime": {"collector_data": null}, "message": "collector_data: Invalid type. Expected: object, given: null"},
-		{"runtime": {"collector_data": {}}, "message": "collector_data: rhsa is required"},
-		{"runtime": {"collector_data": {"RHSA": {"CRITICAL": [], "IMPORTANT": []}}}, "message": "collector_data: rhsa is required"},
-		{"runtime": {"collector_data": {"rhsa": []}}, "message": "collector_data.rhsa: Invalid type. Expected: object, given: array"},
+		{"runtime": {}, "message": "data.rule_data__runtime__.collector_data is required and must be an object"},
+		{"runtime": {"collector_data": {}}, "message": "data.rule_data__runtime__.collector_data.rhsa is required and must be an object"},
+		{"runtime": {"collector_data": {"RHSA": {"CRITICAL": [], "IMPORTANT": []}}}, "message": "data.rule_data__runtime__.collector_data.rhsa is required and must be an object"},
 	]
 	every tc in cases {
 		assertions.assert_equal_results(release_time_cve.deny, {_format_result(tc.message)}) with data.rule_data__runtime__ as tc.runtime
@@ -362,8 +368,8 @@ test_invalid_runtime_structure if {
 
 test_missing_severity_arrays if {
 	expected := {
-		_format_result("collector_data.rhsa: CRITICAL is required"),
-		_format_result("collector_data.rhsa: IMPORTANT is required"),
+		_format_result("(Root): CRITICAL is required"),
+		_format_result("(Root): IMPORTANT is required"),
 	}
 	assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as {"rhsa": {}}
 		with data.rule_data.pipeline_intention as "release"
@@ -384,7 +390,7 @@ test_released_on_requires_parseable_rfc3339_timestamp if {
 	]
 	every tc in cases {
 		scan := _collector({"rhsa": {"CRITICAL": [_advisory("invalid-date", tc.released_on, ["CVE-2024-1234"])]}})
-		expected := {_format_result(sprintf("collector_data.rhsa.CRITICAL.0.released_on: %s", [tc.message]))}
+		expected := {_format_result(sprintf("CRITICAL.0.released_on: %s", [tc.message]))}
 		assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as scan
 			with input.component_name as "konflux-component-a"
 			with data.rule_data.pipeline_intention as "release"
@@ -404,12 +410,12 @@ test_released_on_accepts_offsets_and_fractional_seconds if {
 
 test_invalid_advisory_types if {
 	cases := [
-		{"advisories": {}, "message": "collector_data.rhsa.CRITICAL: Invalid type. Expected: array, given: object"},
-		{"advisories": [null], "message": "collector_data.rhsa.CRITICAL.0: Invalid type. Expected: object, given: null"},
-		{"advisories": [object.union(_advisory("valid", "2026-11-03T14:37:22Z", ["CVE-2024-1234"]), {"advisory": ""})], "message": "collector_data.rhsa.CRITICAL.0.advisory: String length must be greater than or equal to 1"},
-		{"advisories": [object.union(_advisory("valid", "2026-11-03T14:37:22Z", ["CVE-2024-1234"]), {"advisory": 42})], "message": "collector_data.rhsa.CRITICAL.0.advisory: Invalid type. Expected: string, given: integer"},
-		{"advisories": [_advisory("invalid-cves", "2026-08-03T14:37:22Z", {})], "message": "collector_data.rhsa.CRITICAL.0.cves: Invalid type. Expected: array, given: object"},
-		{"advisories": [_advisory("invalid-date", null, ["CVE-2024-1234"])], "message": "collector_data.rhsa.CRITICAL.0.released_on: Invalid type. Expected: string, given: null"},
+		{"advisories": {}, "message": "CRITICAL: Invalid type. Expected: array, given: object"},
+		{"advisories": [null], "message": "CRITICAL.0: Invalid type. Expected: object, given: null"},
+		{"advisories": [object.union(_advisory("valid", "2026-11-03T14:37:22Z", ["CVE-2024-1234"]), {"advisory": ""})], "message": "CRITICAL.0.advisory: String length must be greater than or equal to 1"},
+		{"advisories": [object.union(_advisory("valid", "2026-11-03T14:37:22Z", ["CVE-2024-1234"]), {"advisory": 42})], "message": "CRITICAL.0.advisory: Invalid type. Expected: string, given: integer"},
+		{"advisories": [_advisory("invalid-cves", "2026-08-03T14:37:22Z", {})], "message": "CRITICAL.0.cves: Invalid type. Expected: array, given: object"},
+		{"advisories": [_advisory("invalid-date", null, ["CVE-2024-1234"])], "message": "CRITICAL.0.released_on: Invalid type. Expected: string, given: null"},
 	]
 	every tc in cases {
 		scan := _collector({"rhsa": {"CRITICAL": tc.advisories}})
@@ -429,7 +435,7 @@ test_advisory_components_validation if {
 	]
 	every tc in cases {
 		scan := _collector({"rhsa": {"CRITICAL": [object.union(advisory, {"components": tc.components})]}})
-		expected := {_format_result(sprintf("collector_data.rhsa.CRITICAL.0.components: %s", [tc.message]))}
+		expected := {_format_result(sprintf("CRITICAL.0.components: %s", [tc.message]))}
 		assertions.assert_equal_results(release_time_cve.deny, expected) with input.component_name as "konflux-component-a"
 			with data.rule_data__runtime__.collector_data as scan
 			with data.rule_data.pipeline_intention as "release"
@@ -437,9 +443,9 @@ test_advisory_components_validation if {
 	}
 	scan := _collector({"rhsa": {"CRITICAL": [object.union(advisory, {"components": ["", 42, null]})]}})
 	expected := {
-		_format_result("collector_data.rhsa.CRITICAL.0.components.0: String length must be greater than or equal to 1"),
-		_format_result("collector_data.rhsa.CRITICAL.0.components.1: Invalid type. Expected: string, given: integer"),
-		_format_result("collector_data.rhsa.CRITICAL.0.components.2: Invalid type. Expected: string, given: null"),
+		_format_result("CRITICAL.0.components.0: String length must be greater than or equal to 1"),
+		_format_result("CRITICAL.0.components.1: Invalid type. Expected: string, given: integer"),
+		_format_result("CRITICAL.0.components.2: Invalid type. Expected: string, given: null"),
 	}
 	assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as scan
 		with data.rule_data.pipeline_intention as "release"
@@ -459,14 +465,34 @@ test_advisory_with_multiple_components_is_valid if {
 		with input.component_name as "konflux-component-b"
 }
 
-test_runtime_format_rollout_metadata if {
+test_data_validation_rollout_metadata if {
 	results := release_time_cve.deny with data.rule_data__runtime__ as {}
+		with data.rule_data__configuration__.release_time_cve_leeway as {"CRITICAL": -1}
 		with data.rule_data.pipeline_intention as "release"
 		with input.component_name as "konflux-component-a"
-	assertions.assert_equal(count(results), 1)
+	assertions.assert_equal(count(results), 2)
 	every result in results {
+		assertions.assert_equal(result.code, "release_time_cve.data_present_and_valid")
 		assertions.assert_equal(result.effective_on, "2027-07-01T00:00:00Z")
-		assertions.assert_equal(result.collections, ["redhat", "redhat_security"])
+		assertions.assert_equal(result.collections, ["redhat", "redhat_security", "policy_data"])
+	}
+}
+
+test_data_validation_pipeline_scope if {
+	runtime_error := _format_result("data.rule_data__runtime__.collector_data is required and must be an object")
+	leeway_error := _leeway_result("CRITICAL: Must be greater than or equal to 0", "failure")
+	cases := [
+		{"pipeline": "release", "expected": {runtime_error, leeway_error}},
+		{"pipeline": "production", "expected": {runtime_error, leeway_error}},
+		{"pipeline": "staging", "expected": {runtime_error, leeway_error}},
+		{"pipeline": "build", "expected": {leeway_error}},
+		{"pipeline": null, "expected": {leeway_error}},
+	]
+	every tc in cases {
+		assertions.assert_equal_results(release_time_cve.deny, tc.expected) with data.rule_data__runtime__ as {}
+			with data.rule_data__configuration__.release_time_cve_leeway as {"CRITICAL": -1}
+			with data.rule_data.pipeline_intention as tc.pipeline
+			with input.component_name as "konflux-component-a"
 	}
 }
 
@@ -476,6 +502,6 @@ test_invalid_runtime_data_skipped_on_non_release_pipeline if {
 }
 
 test_absent_runtime_namespace if {
-	assertions.assert_equal_results(release_time_cve.deny, {_format_result("rule_data__runtime__ is required and must be an object")}) with data.rule_data.pipeline_intention as "release"
+	assertions.assert_equal_results(release_time_cve.deny, {_format_result("data.rule_data__runtime__ is required and must be an object")}) with data.rule_data.pipeline_intention as "release"
 		with input.component_name as "konflux-component-a"
 }
