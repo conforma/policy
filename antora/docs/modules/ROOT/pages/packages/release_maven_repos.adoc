@@ -8,6 +8,19 @@ Each Maven package listed in an SBOM must specify the repository URL that it com
 
 == Rules Included
 
+[#maven_repos__component_purl_format]
+=== link:#maven_repos__component_purl_format[Component PURL format]
+
+CycloneDX components evaluated by the Maven repository policy must provide string PURLs. Missing or non-string PURLs must not silently remove components from repository validation.
+
+*Solution*: Provide each component package URL as a string.
+
+* Rule type: [rule-type-indicator failure]#FAILURE#
+* FAILURE message: `CycloneDX component has a missing or non-string PURL: %v`
+* Code: `maven_repos.component_purl_format`
+* Effective from: `2027-01-11T00:00:00Z`
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/maven_repos/maven_repos.rego#L78[Source, window="_blank"]
+
 [#maven_repos__deny_unpermitted_urls]
 === link:#maven_repos__deny_unpermitted_urls[Known Repository URLs]
 
@@ -32,3 +45,16 @@ Ensures the required allowed_maven_repositories list is provided.
 * FAILURE message: `Policy data is missing the required "%s" list`
 * Code: `maven_repos.policy_data_missing`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/maven_repos/maven_repos.rego#L17[Source, window="_blank"]
+
+[#maven_repos__policy_data_missing_v2]
+=== link:#maven_repos__policy_data_missing_v2[Policy data validation (v2)]
+
+Ensure allowed_maven_repositories is a non-empty array of repository URL strings.
+
+*Solution*: Provide allowed_maven_repositories as a non-empty array of strings.
+
+* Rule type: [rule-type-indicator failure]#FAILURE#
+* FAILURE message: `Policy data "%s" must be a non-empty array of repository URL strings`
+* Code: `maven_repos.policy_data_missing_v2`
+* Effective from: `2027-01-11T00:00:00Z`
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/maven_repos/maven_repos.rego#L60[Source, window="_blank"]

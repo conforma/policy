@@ -23,7 +23,7 @@ test_success if {
 
 	# SLSA v1.0
 	_base_task := tekton_test.slsav1_task("rpm-ostree")
-	slsa_v1_task = tekton_test.with_results(
+	slsa_v1_task = tekton_test.with_params(
 		_base_task,
 		[{
 			"name": "BUILDER_IMAGE",
@@ -130,7 +130,7 @@ test_builder_image_param_failures if {
 		{"value": "registry.local/deprecated", "expires_on": "2099-01-01T00:00:00Z"},
 	]
 
-	assertions.assert_equal_results_no_collections(expected, rpm_ostree_task.deny) with input.attestations as attestations
+	assertions.assert_equal_results_no_collections(_with_builder_successors(expected), rpm_ostree_task.deny) with input.attestations as attestations
 		with data.rule_data.allowed_rpm_ostree_builder_image_prefixes as allowed_prefixes
 }
 
@@ -205,6 +205,61 @@ test_rule_data_failures if {
 	assertions.assert_equal_results(expected, rpm_ostree_task.deny) with data.rule_data as rd
 }
 
+test_ec2239_builder_image_missing_and_malformed if {
+	baseline := _builder_shape_results({"BUILDER_IMAGE": "registry.local/builder:latest"})
+	count({r | some r in baseline; r.code == "rpm_ostree_task.builder_image_param"}) > 0
+
+	missing := _builder_shape_results({})
+	count({r | some r in missing; r.code == "rpm_ostree_task.builder_image_param_v2"}) > 0
+	count({r | some r in missing; r.code == "rpm_ostree_task.builder_image_param"}) == 0
+	every value in ["", null, 1, false, {}, [], "not-a-pinned-image"] {
+		results := _builder_shape_results({"BUILDER_IMAGE": value})
+		count({r | some r in results; r.code == "rpm_ostree_task.builder_image_param_v2"}) > 0
+	}
+}
+
+test_ec2239_builder_image_pinned_and_optional_controls if {
+	pinned := "registry.local/builder@sha256:abc0000000000000000000000000000000000000000000000000000000000abc"
+	assertions.assert_empty(_builder_shape_results({"BUILDER_IMAGE": pinned}))
+	assertions.assert_empty(_builder_shape_results({"BUILDER_IMAGE": pinned, "OPTIONAL": null}))
+
+	# An empty prefix list stays valid rule data. Preserve the legacy prefix-check
+	# outcome rather than changing that independent behavior in this fix.
+	empty_prefixes := _builder_results_with_prefixes({"BUILDER_IMAGE": pinned}, [])
+	assertions.assert_empty({r | some r in empty_prefixes; r.code == "rpm_ostree_task.rule_data"})
+	assertions.assert_empty({r | some r in empty_prefixes; contains(r.msg, "must provide BUILDER_IMAGE")})
+	legacy := {r.msg | some r in empty_prefixes; r.code == "rpm_ostree_task.builder_image_param"}
+	successor := {r.msg | some r in empty_prefixes; r.code == "rpm_ostree_task.builder_image_param_v2"}
+	assertions.assert_equal(legacy, successor)
+
+	results := _builder_results_with_prefixes({"BUILDER_IMAGE": pinned}, [{"value": "registry.local/builder", "expires_on": "2026-01-01T00:00:00Z"}])
+	successors := {r | some r in results; r.code == "rpm_ostree_task.builder_image_param_v2"}
+	count(successors) > 0
+	every result in successors {
+		result.effective_on == "2027-01-11T00:00:00Z"
+	}
+}
+
+_builder_shape_results(params) := _builder_results_with_prefixes(params, ["registry.local/builder"])
+
+# Shared test helper: substitute fixtures without repeating mocks in each test.
+_builder_results_with_prefixes(params, prefixes) := results if {
+	task_v02 := {
+		"name": "rpm-ostree",
+		"ref": {"kind": "Task", "name": "rpm-ostree"},
+		"invocation": {"parameters": params},
+	}
+	att_v02 := {"statement": {
+		"predicateType": "https://slsa.dev/provenance/v0.2",
+		"predicate": {"buildType": lib.tekton_pipeline_run, "buildConfig": {"tasks": [task_v02]}},
+	}}
+	params_v1 := [{"name": name, "value": value} | some name, value in params]
+	task_v1 := tekton_test.with_params(tekton_test.slsav1_task("rpm-ostree"), params_v1)
+	att_v1 := tekton_test.slsav1_attestation([task_v1])
+	results := rpm_ostree_task.deny with input.attestations as [att_v02, att_v1] # regal ignore:with-outside-test-context
+		with data.rule_data.allowed_rpm_ostree_builder_image_prefixes as prefixes # regal ignore:with-outside-test-context
+}
+
 # RA14-RPM-OSTREE-DATA-SHAPE-001: a present but scalar string
 # allowed_rpm_ostree_builder_image_prefixes value must produce a format
 # rejection from the v2 rule instead of the format result silently
@@ -230,7 +285,7 @@ test_rule_data_v2_scalar_string_rejected if {
 		},
 	}
 
-	assertions.assert_equal_results(expected, rpm_ostree_task.deny) with input.attestations as attestations
+	assertions.assert_equal_results(_with_builder_successors(expected), rpm_ostree_task.deny) with input.attestations as attestations
 		with data.rule_data as {"allowed_rpm_ostree_builder_image_prefixes": "registry.local/builder"}
 
 	scalar_number_expected := {
@@ -247,7 +302,7 @@ test_rule_data_v2_scalar_string_rejected if {
 			"effective_on": "2024-03-20T00:00:00Z",
 		},
 	}
-	assertions.assert_equal_results(scalar_number_expected, rpm_ostree_task.deny) with input.attestations as attestations
+	assertions.assert_equal_results(_with_builder_successors(scalar_number_expected), rpm_ostree_task.deny) with input.attestations as attestations
 		with data.rule_data as {"allowed_rpm_ostree_builder_image_prefixes": 1}
 }
 
@@ -273,7 +328,7 @@ test_rule_data_v2_json_text_string_rejected if {
 			"effective_on": "2024-03-20T00:00:00Z",
 		},
 	}
-	assertions.assert_equal_results(json_text_expected, rpm_ostree_task.deny) with input.attestations as attestations
+	assertions.assert_equal_results(_with_builder_successors(json_text_expected), rpm_ostree_task.deny) with input.attestations as attestations
 		with data.rule_data as {"allowed_rpm_ostree_builder_image_prefixes": "[]"}
 
 	# The empty/absent-prefix baseline: the schema has no minItems requirement,
@@ -288,9 +343,9 @@ test_rule_data_v2_json_text_string_rejected if {
 		"msg": "BUILDER_IMAGE \"registry.local/builder:v0.2@sha256:abc0000000000000000000000000000000000000000000000000000000000abc\" does not start with a pre-approved prefix: ",
 		"effective_on": "2024-03-20T00:00:00Z",
 	}}
-	assertions.assert_equal_results(empty_expected, rpm_ostree_task.deny) with input.attestations as attestations
+	assertions.assert_equal_results(_with_builder_successors(empty_expected), rpm_ostree_task.deny) with input.attestations as attestations
 		with data.rule_data as {"allowed_rpm_ostree_builder_image_prefixes": []}
-	assertions.assert_equal_results(empty_expected, rpm_ostree_task.deny) with input.attestations as attestations
+	assertions.assert_equal_results(_with_builder_successors(empty_expected), rpm_ostree_task.deny) with input.attestations as attestations
 		with data.rule_data as {}
 }
 
@@ -314,7 +369,7 @@ test_rule_data_v2_precedence if {
 		},
 	}
 
-	assertions.assert_equal_results(expected, rpm_ostree_task.deny) with input.attestations as attestations
+	assertions.assert_equal_results(_with_builder_successors(expected), rpm_ostree_task.deny) with input.attestations as attestations
 		with data.rule_data_custom as {"allowed_rpm_ostree_builder_image_prefixes": "registry.local/builder"}
 		with data.rule_data as {"allowed_rpm_ostree_builder_image_prefixes": ["registry.local/builder"]}
 }
@@ -333,7 +388,7 @@ test_rule_data_v2_consumer_controls if {
 		"msg": "BUILDER_IMAGE \"registry.local/builder:v0.2@sha256:abc0000000000000000000000000000000000000000000000000000000000abc\" does not start with a pre-approved prefix: registry.local/other",
 		"effective_on": "2024-03-20T00:00:00Z",
 	}}
-	assertions.assert_equal_results_no_collections(expected, rpm_ostree_task.deny) with input.attestations as attestations
+	assertions.assert_equal_results_no_collections(_with_builder_successors(expected), rpm_ostree_task.deny) with input.attestations as attestations
 		with data.rule_data as {"allowed_rpm_ostree_builder_image_prefixes": ["registry.local/other"]}
 }
 
@@ -358,4 +413,13 @@ _both_rule_data_codes(results) := {result |
 	some base in results
 	some code in {"rpm_ostree_task.rule_data", "rpm_ostree_task.rule_data_v2"}
 	result := object.union(base, {"code": code})
+}
+
+# Builder-image successors retain the legacy finding with the rollout date.
+_with_builder_successors(results) := results | {object.union(result, {
+	"code": "rpm_ostree_task.builder_image_param_v2",
+	"effective_on": max([result.effective_on, "2027-01-11T00:00:00Z"]),
+}) |
+	some result in results
+	result.code == "rpm_ostree_task.builder_image_param"
 }

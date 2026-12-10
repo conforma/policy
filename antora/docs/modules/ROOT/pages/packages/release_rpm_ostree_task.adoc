@@ -21,6 +21,19 @@ Verify the BUILDER_IMAGE parameter of the rpm-ostree Task uses an image referenc
 * Effective from: `2024-03-20T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/rpm_ostree_task/rpm_ostree_task.rego#L18[Source, window="_blank"]
 
+[#rpm_ostree_task__builder_image_param_v2]
+=== link:#rpm_ostree_task__builder_image_param_v2[Builder image parameter (v2)]
+
+Require the rpm-ostree BUILDER_IMAGE parameter to be a non-empty string, pinned to a digest, while preserving the existing prefix and expiration checks.
+
+*Solution*: Provide a non-empty BUILDER_IMAGE using a pinned image from a pre-approved location.
+
+* Rule type: [rule-type-indicator failure]#FAILURE#
+* FAILURE message: `%s`
+* Code: `rpm_ostree_task.builder_image_param_v2`
+* Effective from: `2027-01-11T00:00:00Z`
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/rpm_ostree_task/rpm_ostree_task.rego#L60[Source, window="_blank"]
+
 [#rpm_ostree_task__rule_data]
 === link:#rpm_ostree_task__rule_data[Rule data]
 
@@ -44,4 +57,4 @@ Verify the rule data used by this package, `allowed_rpm_ostree_builder_image_pre
 * FAILURE message: `%s`
 * Code: `rpm_ostree_task.rule_data_v2`
 * Effective from: `2027-01-11T00:00:00Z`
-* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/rpm_ostree_task/rpm_ostree_task.rego#L60[Source, window="_blank"]
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/rpm_ostree_task/rpm_ostree_task.rego#L78[Source, window="_blank"]
