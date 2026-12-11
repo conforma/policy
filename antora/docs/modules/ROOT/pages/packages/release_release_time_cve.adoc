@@ -1,6 +1,6 @@
 = Release-time CVE checks Package
 
-Check for fixed CRITICAL and IMPORTANT CVEs using CVE scan data produced at release-time by tasks in the collector pipeline, independently of the CVE scan report in build provenance, which is presumably older and hence less current than the release-time scan.
+Checks based on release-time CVE scan data produced by a collector pipeline running the "cve" collector. Note that we're using only release-time CVE scan data here, the build-time CVE scan is ignored. The main goal is to warn about fixed "Critical" and "Important" CVEs, and to block the release when the fix has been available for longer than the configured grace period.
 
 == Package Name
 
@@ -8,41 +8,28 @@ Check for fixed CRITICAL and IMPORTANT CVEs using CVE scan data produced at rele
 
 == Rules Included
 
-[#release_time_cve__advisory_grace_period_expired]
-=== link:#release_time_cve__advisory_grace_period_expired[CVEs past their release-time grace period]
+[#release_time_cve__no_blocking_cves]
+=== link:#release_time_cve__no_blocking_cves[No blocking fixed CVEs]
 
-Block releases containing CVEs in RHSA advisories after the severity-specific grace period. Without configuration the defaults are 30 days for CRITICAL and 60 for IMPORTANT. If `release_time_cve_leeway` is configured, omitted severities have no grace period (0 days). Advisory data is expected in the `collector_data` runtime data key under `rhsa`. Only advisories listing input.component_name in their components apply.
+When a fixed CVE with "Critical" or "Important" severity is detected, a warning is produced. If the CVE fix has been available longer than the configured grace period for that severity, a violation is produced. The default grace period is 30 days for "Critical" severity CVEs and 90 days for "Important" CVEs.
 
-*Solution*: Remediate the CVE before releasing the affected component.
-
-* Rule type: [rule-type-indicator failure]#FAILURE#
-* FAILURE message: `%s CVE %s in advisory %s was released on %s (grace period: %d days)`
-* Code: `release_time_cve.advisory_grace_period_expired`
-* Effective from: `2027-07-01T00:00:00Z`
-* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/release_time_cve/release_time_cve.rego#L16[Source, window="_blank"]
-
-[#release_time_cve__runtime_data_format]
-=== link:#release_time_cve__runtime_data_format[Release-time CVE data format]
-
-Require runtime collector data with `rhsa` CRITICAL and IMPORTANT arrays and validate advisory IDs, release timestamps, CVE entries, and affected component names. Require input.component_name to associate advisories with the evaluated component. Empty severity arrays represent a successful collection with no advisories.
-
-*Solution*: Provide runtime collector_data with `rhsa` CRITICAL and IMPORTANT arrays containing advisory, released_on, cves, and components fields, and provide input.component_name as a non-empty string.
+*Solution*: Apply the fix from the advisory to remediate the CVE, then rebuild the component
 
 * Rule type: [rule-type-indicator failure]#FAILURE#
-* FAILURE message: `Release-time CVE data has unexpected format: %s`
-* Code: `release_time_cve.runtime_data_format`
+* FAILURE message: `Found %s CVE %s fixed by advisory %s released on %s; the configured %d-day grace period %s`
+* Code: `release_time_cve.no_blocking_cves`
 * Effective from: `2027-07-01T00:00:00Z`
-* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/release_time_cve/release_time_cve.rego#L62[Source, window="_blank"]
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/release_time_cve/release_time_cve.rego#L18[Source, window="_blank"]
 
-[#release_time_cve__rule_data_provided]
-=== link:#release_time_cve__rule_data_provided[Release-time CVE leeway rule data provided]
+[#release_time_cve__data_present_and_valid]
+=== link:#release_time_cve__data_present_and_valid[Required data is present and valid]
 
-Confirm that release_time_cve_leeway specifies non-negative integer day counts for the supported advisory severity levels.
+For the release-time CVE check to work correctly we require that several pieces of data are present and have the expected format and shape. Verify them all carefully since otherwise the above CVE check maybe be passed incorrectly. The main piece of required data is the output from the cve collector, but we also include checks for the grace period configuration rule data, and the component name in the application snapshot.
 
-*Solution*: Set release_time_cve_leeway to an object of severity-to-days mappings.
+*Solution*: For problems related to the cve collector data, or the component name, please file a support ticket. For any release_time_cve_leeway problems the failure message should help to troubleshoot what exactly is wrong with the rule data.
 
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `%s`
-* Code: `release_time_cve.rule_data_provided`
+* Code: `release_time_cve.data_present_and_valid`
 * Effective from: `2027-07-01T00:00:00Z`
-* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/release_time_cve/release_time_cve.rego#L94[Source, window="_blank"]
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/release_time_cve/release_time_cve.rego#L103[Source, window="_blank"]

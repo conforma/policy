@@ -66,7 +66,7 @@ defaults := {
 	# but because we're in a hurry I want to roll this out with the desired defaults here.
 	"release_time_cve_leeway": {
 		"CRITICAL": 30,
-		"IMPORTANT": 60,
+		"IMPORTANT": 90,
 	},
 	# Used in policy/release/slsa_source_correlated.rego
 	# According to https://pip.pypa.io/en/latest/topics/vcs-support/#vcs-support
