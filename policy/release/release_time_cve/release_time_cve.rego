@@ -191,9 +191,13 @@ _runtime_data_errors contains "data.rule_data__runtime__.collector_data is requi
 	not is_object(object.get(_runtime_data, "collector_data", null))
 }
 
-_runtime_data_errors contains "data.rule_data__runtime__.collector_data.rhsa is required and must be an object" if {
+_runtime_data_errors contains message if {
 	is_object(_runtime_data.collector_data)
 	not is_object(object.get(_runtime_data.collector_data, "rhsa", null))
+	message := concat(" ", [
+		"data.rule_data__runtime__.collector_data.rhsa is required and must be an object.",
+		"Perhaps you need to configure your release so it has a collector pipeline with the cve collector enabled",
+	])
 }
 
 _runtime_data_errors contains e.message if {

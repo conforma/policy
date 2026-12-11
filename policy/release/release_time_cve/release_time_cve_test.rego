@@ -412,7 +412,7 @@ test_non_object_collector_data if {
 }
 
 test_non_object_rhsa if {
-	expected := {_format_result("data.rule_data__runtime__.collector_data.rhsa is required and must be an object")}
+	expected := {_format_result("data.rule_data__runtime__.collector_data.rhsa is required and must be an object. Perhaps you need to configure your release so it has a collector pipeline with the cve collector enabled")}
 	every rhsa in [null, [], "invalid", `{"CRITICAL":[],"IMPORTANT":[]}`, 42, false, true, [[_advisory("invalid", "2026-08-03", ["CVE-2024-1234"])]]] {
 		assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as {"rhsa": rhsa}
 			with data.rule_data.pipeline_intention as "release"
@@ -423,8 +423,8 @@ test_non_object_rhsa if {
 test_invalid_runtime_structure if {
 	cases := [
 		{"runtime": {}, "message": "data.rule_data__runtime__.collector_data is required and must be an object"},
-		{"runtime": {"collector_data": {}}, "message": "data.rule_data__runtime__.collector_data.rhsa is required and must be an object"},
-		{"runtime": {"collector_data": {"RHSA": {"CRITICAL": [], "IMPORTANT": []}}}, "message": "data.rule_data__runtime__.collector_data.rhsa is required and must be an object"},
+		{"runtime": {"collector_data": {}}, "message": "data.rule_data__runtime__.collector_data.rhsa is required and must be an object. Perhaps you need to configure your release so it has a collector pipeline with the cve collector enabled"},
+		{"runtime": {"collector_data": {"RHSA": {"CRITICAL": [], "IMPORTANT": []}}}, "message": "data.rule_data__runtime__.collector_data.rhsa is required and must be an object. Perhaps you need to configure your release so it has a collector pipeline with the cve collector enabled"},
 	]
 	every tc in cases {
 		assertions.assert_equal_results(release_time_cve.deny, {_format_result(tc.message)}) with data.rule_data__runtime__ as tc.runtime
