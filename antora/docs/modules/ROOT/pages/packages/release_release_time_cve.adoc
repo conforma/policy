@@ -1,6 +1,6 @@
 = Release-time CVE checks Package
 
-Checks based on release-time CVE scan data produced by a collector pipeline running the "cve" collector. Note that we're using only release-time CVE scan data here, the build-time CVE scan is ignored. The main goal is to block the release of images with fixed "Critical" or "Important" CVEs when the fix has been available for longer than a particular grace period. It also produces non-blocking warnings about fixed "Critical" or "Important" as soon as they're detected.
+Checks based on release-time CVE scan data produced by a collector pipeline running the "cve" collector. Note that we're using only release-time CVE scan data here, the build-time CVE scan is ignored. The main goal is to warn about fixed "Critical" and "Important" CVEs, and to block the release when the fix has been available for longer than the configured grace period.
 
 == Package Name
 
@@ -11,15 +11,15 @@ Checks based on release-time CVE scan data produced by a collector pipeline runn
 [#release_time_cve__no_blocking_cves]
 === link:#release_time_cve__no_blocking_cves[No blocking fixed CVEs]
 
-When a fixed CVE with "Critical" or "Important" severity is detected, and the fix has been available longer than the configured grace period for that severity, a violation will be produced. The default grace period is 30 days for "Critical" severity CVEs and 90 days for "Important" CVEs.
+When a fixed CVE with "Critical" or "Important" severity is detected, a warning is produced. If the CVE fix has been available longer than the configured grace period for that severity, a violation is produced. The default grace period is 30 days for "Critical" severity CVEs and 90 days for "Important" CVEs.
 
 *Solution*: Apply the fix from the advisory to remediate the CVE, then rebuild the component
 
 * Rule type: [rule-type-indicator failure]#FAILURE#
-* FAILURE message: `Found %s CVE %s fixed by advisory %s released on %s, which is more than %d days ago`
+* FAILURE message: `Found %s CVE %s fixed by advisory %s released on %s; the configured %d-day grace period %s`
 * Code: `release_time_cve.no_blocking_cves`
 * Effective from: `2027-07-01T00:00:00Z`
-* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/release_time_cve/release_time_cve.rego#L20[Source, window="_blank"]
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/release_time_cve/release_time_cve.rego#L18[Source, window="_blank"]
 
 [#release_time_cve__data_present_and_valid]
 === link:#release_time_cve__data_present_and_valid[Required data is present and valid]
@@ -32,4 +32,4 @@ For the release-time CVE check to work correctly we require that several pieces 
 * FAILURE message: `%s`
 * Code: `release_time_cve.data_present_and_valid`
 * Effective from: `2027-07-01T00:00:00Z`
-* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/release_time_cve/release_time_cve.rego#L81[Source, window="_blank"]
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/release_time_cve/release_time_cve.rego#L103[Source, window="_blank"]

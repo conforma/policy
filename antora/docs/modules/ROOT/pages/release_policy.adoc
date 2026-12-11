@@ -720,7 +720,7 @@ a| This package defines rules to confirm that all RPM packages listed in SBOMs s
 a| This package provides rules for verifying the signatures of RPMs identified in the the SLSA Provenance attestation.
 
 | xref:packages/release_release_time_cve.adoc[release_time_cve]
-a| Checks based on release-time CVE scan data produced by a collector pipeline running the "cve" collector. Note that we're using only release-time CVE scan data here, the build-time CVE scan is ignored. The main goal is to block the release of images with fixed "Critical" or "Important" CVEs when the fix has been available for longer than a particular grace period. It also produces non-blocking warnings about fixed "Critical" or "Important" as soon as they're detected.
+a| Checks based on release-time CVE scan data produced by a collector pipeline running the "cve" collector. Note that we're using only release-time CVE scan data here, the build-time CVE scan is ignored. The main goal is to warn about fixed "Critical" and "Important" CVEs, and to block the release when the fix has been available for longer than the configured grace period.
 
 | xref:packages/release_sbom.adoc[sbom]
 a| Checks general properties of the SBOMs associated with the image being validated. More specific rules for SPDX and CycloneDX SBOMs are in separate packages.

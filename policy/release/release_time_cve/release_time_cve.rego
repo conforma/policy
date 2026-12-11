@@ -4,10 +4,8 @@
 #   Checks based on release-time CVE scan data produced by a collector pipeline
 #   running the "cve" collector. Note that we're using only release-time CVE
 #   scan data here, the build-time CVE scan is ignored. The main goal is to
-#   block the release of images with fixed "Critical" or "Important" CVEs when
-#   the fix has been available for longer than a particular grace period. It
-#   also produces non-blocking warnings about fixed "Critical" or "Important"
-#   as soon as they're detected.
+#   warn about fixed "Critical" and "Important" CVEs, and to block the release
+#   when the fix has been available for longer than the configured grace period.
 package release_time_cve
 
 import rego.v1
@@ -20,16 +18,16 @@ import data.lib.time as lib_time
 # METADATA
 # title: No blocking fixed CVEs
 # description: >-
-#   When a fixed CVE with "Critical" or "Important" severity is detected, and
-#   the fix has been available longer than the configured grace period for that
-#   severity, a violation will be produced. The default grace period is 30 days
-#   for "Critical" severity CVEs and 90 days for "Important" CVEs.
+#   When a fixed CVE with "Critical" or "Important" severity is detected, a warning
+#   is produced. If the CVE fix has been available longer than the configured grace
+#   period for that severity, a violation is produced. The default grace period is 30
+#   days for "Critical" severity CVEs and 90 days for "Important" CVEs.
 #
 # custom:
 #   short_name: no_blocking_cves
 #
 #   failure_msg: "Found %s CVE %s fixed by advisory %s released
-#     on %s, which is more than %d days ago"
+#     on %s; the configured %d-day grace period %s"
 #
 #   solution: Apply the fix from the advisory to remediate the CVE,
 #     then rebuild the component
@@ -62,19 +60,43 @@ deny contains result if {
 	input.component_name in advisory_info.components
 	some cve in advisory_info.cves
 
-	# Avoids producing an extra non-useful violation for a particular kind of
-	# malformed collector data, and removing it breaks some edge case testing
+	# Avoids producing an extra non-useful violation for unlikely edge case scenarios
+	# involving malformed collector data. Removing it breaks some edge case testing.
 	is_string(cve)
 	cve != ""
+	is_string(advisory_info.advisory)
+	advisory_info.advisory != ""
 
-	# Check if we're within the configured grace period
+	# Explicitly evaluate the grace period so invalid timestamps remain undefined.
 	within_grace_period := _within_grace_period(advisory_info.released_on, severity)
-	within_grace_period == false
+	released_ns := time.parse_rfc3339_ns(advisory_info.released_on)
 
-	result := metadata.result_helper_with_term(
-		rego.metadata.chain(),
-		[severity, cve, advisory_info.advisory, advisory_info.released_on, grace_days],
-		cve,
+	# Round up so a positive fraction of a day is never reported as zero days.
+	days_remaining := ceil(grace_days - ((lib_time.effective_current_time_ns - released_ns) / _day_ns))
+
+	# Decide if it should be a violation or warning based on whether we are within
+	# the grace period of now. Also prepare some appropriate explanation text.
+	grace_period_status := {
+		true: {
+			"severity": "warning",
+			"message": sprintf(
+				"will expire in %d %s, after which this becomes a blocking violation",
+				[days_remaining, object.get({1: "day"}, days_remaining, "days")],
+			),
+		},
+		false: {"severity": "failure", "message": "has expired"},
+	}[within_grace_period]
+
+	result := object.union(
+		metadata.result_helper_with_term(
+			rego.metadata.chain(),
+			[severity, cve, advisory_info.advisory, advisory_info.released_on, grace_days, grace_period_status.message],
+			cve,
+		),
+		# Passing this as part of the result signals to the Conforma cli
+		# whether it should be treated as a violation or warning
+		# (Beware this is not related at all to the CVE severity.)
+		{"severity": grace_period_status.severity},
 	)
 }
 

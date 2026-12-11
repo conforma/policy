@@ -31,13 +31,24 @@ _leeway_result(message, severity) := {
 _result(severity, cve, advisory, released_on, days) := {
 	"code": "release_time_cve.no_blocking_cves",
 	"msg": sprintf(
-		"Found %s CVE %s fixed by advisory %s released on %s, which is more than %d days ago",
+		"Found %s CVE %s fixed by advisory %s released on %s; the configured %d-day grace period has expired",
 		[severity, cve, advisory, released_on, days],
 	),
 	"term": cve,
+	"severity": "failure",
 }
 
-test_release_denies_cves_past_their_grace_periods if {
+_warning_result(severity, cve, advisory, released_on, days, remaining) := {
+	"code": "release_time_cve.no_blocking_cves",
+	"msg": sprintf(
+		"Found %s CVE %s fixed by advisory %s released on %s; the configured %d-day grace period will expire in %s, after which this becomes a blocking violation",
+		[severity, cve, advisory, released_on, days, remaining],
+	),
+	"term": cve,
+	"severity": "warning",
+}
+
+test_release_reports_cves_with_severity_based_on_grace_periods if {
 	scan := {"rhsa": {
 		"CRITICAL": [
 			_advisory("RHSA-2026:58936", "2026-08-03T14:37:22Z", ["CVE-2024-1234", "CVE-2024-1235"]),
@@ -53,6 +64,8 @@ test_release_denies_cves_past_their_grace_periods if {
 		_result("CRITICAL", "CVE-2024-1234", "RHSA-2026:58936", "2026-08-03T14:37:22Z", 30),
 		_result("CRITICAL", "CVE-2024-1235", "RHSA-2026:58936", "2026-08-03T14:37:22Z", 30),
 		_result("IMPORTANT", "CVE-2024-2345", "RHSA-2026:55440", "2026-07-30T14:37:22Z", 90),
+		_warning_result("CRITICAL", "CVE-2024-8765", "RHSA-2026:52036", "2026-10-03T14:37:22Z", 30, "3 days"),
+		_warning_result("IMPORTANT", "CVE-2024-9999", "RHSA-2026:55441", "2026-08-30T14:37:22Z", 90, "29 days"),
 	}
 	assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as scan
 		with data.rule_data.pipeline_intention as "release"
@@ -77,6 +90,21 @@ test_snapshot_advisories_are_scoped_to_each_component if {
 		{"name": "konflux-component-a", "expected": {shared, _result("CRITICAL", "CVE-2024-1001", "a-only", released_on, 30)}},
 		{"name": "konflux-component-b", "expected": {shared, _result("CRITICAL", "CVE-2024-1002", "b-only", released_on, 30)}},
 		{"name": "konflux-component-c", "expected": set()},
+	]
+	every tc in cases {
+		assertions.assert_equal_results(release_time_cve.deny, tc.expected) with input.component_name as tc.name
+			with data.rule_data__runtime__.collector_data as scan
+			with data.rule_data.pipeline_intention as "release"
+			with data.config.policy.when_ns as _now
+	}
+}
+
+test_recent_advisories_are_scoped_to_each_component if {
+	scan := _collector({"rhsa": {"CRITICAL": [_advisory("recent", "2026-10-03T14:37:22Z", ["CVE-2024-1234"])]}})
+	expected := {_warning_result("CRITICAL", "CVE-2024-1234", "recent", "2026-10-03T14:37:22Z", 30, "3 days")}
+	cases := [
+		{"name": "konflux-component-a", "expected": expected},
+		{"name": "konflux-component-b", "expected": set()},
 	]
 	every tc in cases {
 		assertions.assert_equal_results(release_time_cve.deny, tc.expected) with input.component_name as tc.name
@@ -139,17 +167,19 @@ test_grace_period_boundaries if {
 	scan := {"rhsa": {
 		"CRITICAL": [
 			_advisory("at-30", critical_at_30_days, ["CVE-2024-0001"]),
-			_advisory("under-30", "2026-09-30T14:37:23Z", ["CVE-2024-0002"]),
+			_advisory("under-30", "2026-09-30T14:37:22.000000001Z", ["CVE-2024-0002"]),
 		],
 		"IMPORTANT": [
 			_advisory("at-90", important_at_90_days, ["CVE-2024-0003"]),
-			_advisory("under-90", "2026-08-01T14:37:23Z", ["CVE-2024-0004"]),
+			_advisory("under-90", "2026-08-01T14:37:22.000000001Z", ["CVE-2024-0004"]),
 		],
 	}}
 
 	expected := {
 		_result("CRITICAL", "CVE-2024-0001", "at-30", critical_at_30_days, 30),
 		_result("IMPORTANT", "CVE-2024-0003", "at-90", important_at_90_days, 90),
+		_warning_result("CRITICAL", "CVE-2024-0002", "under-30", "2026-09-30T14:37:22.000000001Z", 30, "1 day"),
+		_warning_result("IMPORTANT", "CVE-2024-0004", "under-90", "2026-08-01T14:37:22.000000001Z", 90, "1 day"),
 	}
 	assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as scan
 		with data.rule_data.pipeline_intention as "release"
@@ -159,19 +189,52 @@ test_grace_period_boundaries if {
 
 test_configured_leeway_overrides_defaults if {
 	scan := {"rhsa": {
-		"CRITICAL": [_advisory("at-1", "2026-10-29T14:37:22Z", ["CVE-2024-0009"])],
-		"IMPORTANT": [_advisory("at-3", "2026-10-27T14:37:22Z", ["CVE-2024-0010"])],
+		"CRITICAL": [
+			_advisory("at-1", "2026-10-29T14:37:22Z", ["CVE-2024-0009"]),
+			_advisory("under-1", "2026-10-29T14:37:23Z", ["CVE-2024-0011"]),
+		],
+		"IMPORTANT": [
+			_advisory("at-3", "2026-10-27T14:37:22Z", ["CVE-2024-0010"]),
+			_advisory("under-3", "2026-10-27T14:37:23Z", ["CVE-2024-0021"]),
+		],
 	}}
 	leeway := {"CRITICAL": 1, "IMPORTANT": 3}
 	expected := {
 		_result("CRITICAL", "CVE-2024-0009", "at-1", "2026-10-29T14:37:22Z", 1),
 		_result("IMPORTANT", "CVE-2024-0010", "at-3", "2026-10-27T14:37:22Z", 3),
+		_warning_result("CRITICAL", "CVE-2024-0011", "under-1", "2026-10-29T14:37:23Z", 1, "1 day"),
+		_warning_result("IMPORTANT", "CVE-2024-0021", "under-3", "2026-10-27T14:37:23Z", 3, "1 day"),
 	}
 	assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as scan
 		with data.rule_data__configuration__.release_time_cve_leeway as leeway
 		with data.rule_data.pipeline_intention as "release"
 		with data.config.policy.when_ns as _now
 		with input.component_name as "konflux-component-a"
+}
+
+test_fixes_available_now_respect_zero_and_nonzero_grace_periods if {
+	released_on := "2026-10-30T14:37:22Z"
+	scan := {"rhsa": {
+		"CRITICAL": [_advisory("critical", released_on, ["CVE-2024-0001"])],
+		"IMPORTANT": [_advisory("important", released_on, ["CVE-2024-0002"])],
+	}}
+	cases := [
+		{"days": 0, "expected": {
+			_result("CRITICAL", "CVE-2024-0001", "critical", released_on, 0),
+			_result("IMPORTANT", "CVE-2024-0002", "important", released_on, 0),
+		}},
+		{"days": 1, "expected": {
+			_warning_result("CRITICAL", "CVE-2024-0001", "critical", released_on, 1, "1 day"),
+			_warning_result("IMPORTANT", "CVE-2024-0002", "important", released_on, 1, "1 day"),
+		}},
+	]
+	every tc in cases {
+		assertions.assert_equal_results(release_time_cve.deny, tc.expected) with data.rule_data__runtime__.collector_data as scan
+			with data.rule_data__configuration__.release_time_cve_leeway as {"CRITICAL": tc.days, "IMPORTANT": tc.days}
+			with data.rule_data.pipeline_intention as "release"
+			with data.config.policy.when_ns as _now
+			with input.component_name as "konflux-component-a"
+	}
 }
 
 test_partial_leeway_override_uses_defaults_for_omitted_severities if {
@@ -185,6 +248,7 @@ test_partial_leeway_override_uses_defaults_for_omitted_severities if {
 	expected := {
 		_result("CRITICAL", "CVE-2024-0012", "at-1", "2026-10-29T14:37:22Z", 1),
 		_result("IMPORTANT", "CVE-2024-0016", "expired-important", "2026-07-30T14:37:22Z", 90),
+		_warning_result("IMPORTANT", "CVE-2024-0013", "recent-important", "2026-10-30T14:37:21Z", 90, "90 days"),
 	}
 	assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as scan
 		with data.rule_data__configuration__.release_time_cve_leeway as {"CRITICAL": 1}
@@ -284,15 +348,18 @@ test_non_object_leeway_reports_format_error_without_cve_results if {
 		with input.component_name as "konflux-component-a"
 }
 
-test_no_denials_on_other_pipelines if {
-	scan := {"rhsa": {"CRITICAL": [_advisory("old", "2026-08-03T14:37:22Z", ["CVE-2024-1234"])]}}
+test_no_cve_results_on_other_pipelines if {
+	scan := {"rhsa": {"CRITICAL": [
+		_advisory("old", "2026-08-03T14:37:22Z", ["CVE-2024-1234"]),
+		_advisory("recent", "2026-10-03T14:37:22Z", ["CVE-2024-1235"]),
+	]}}
 
-	assertions.assert_empty(release_time_cve.deny) with data.rule_data__runtime__.collector_data as scan
-		with data.rule_data.pipeline_intention as "build"
-		with data.config.policy.when_ns as _now
-	assertions.assert_empty(release_time_cve.deny) with data.rule_data__runtime__.collector_data as scan
-		with data.rule_data.pipeline_intention as null
-		with data.config.policy.when_ns as _now
+	every pipeline in ["build", null] {
+		assertions.assert_empty(release_time_cve.deny) with data.rule_data__runtime__.collector_data as scan
+			with data.rule_data.pipeline_intention as pipeline
+			with data.config.policy.when_ns as _now
+			with input.component_name as "konflux-component-a"
+	}
 }
 
 test_invalid_advisory_fields_report_all_format_problems if {
@@ -399,9 +466,14 @@ test_released_on_requires_parseable_rfc3339_timestamp if {
 }
 
 test_released_on_accepts_offsets_and_fractional_seconds if {
-	every released_on in ["2026-10-03T14:37:22+02:00", "2026-10-03T14:37:22.123456789Z"] {
-		scan := _collector({"rhsa": {"CRITICAL": [_advisory("recent", released_on, ["CVE-2024-1234"])]}})
-		assertions.assert_empty(release_time_cve.deny) with data.rule_data__runtime__.collector_data as scan
+	cases := [
+		{"released_on": "2026-10-03T14:37:22+02:00", "remaining": "3 days"},
+		{"released_on": "2026-10-03T14:37:22.123456789Z", "remaining": "4 days"},
+	]
+	every tc in cases {
+		scan := _collector({"rhsa": {"CRITICAL": [_advisory("recent", tc.released_on, ["CVE-2024-1234"])]}})
+		expected := {_warning_result("CRITICAL", "CVE-2024-1234", "recent", tc.released_on, 30, tc.remaining)}
+		assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as scan
 			with input.component_name as "konflux-component-a"
 			with data.rule_data.pipeline_intention as "release"
 			with data.config.policy.when_ns as _now
@@ -459,10 +531,37 @@ test_advisory_with_multiple_components_is_valid if {
 		{"components": ["konflux-component-b", "konflux-component-c"]},
 	)
 	scan := _collector({"rhsa": {"CRITICAL": [advisory]}})
-	assertions.assert_empty(release_time_cve.deny) with data.rule_data__runtime__.collector_data as scan
+	expected := {_warning_result("CRITICAL", "CVE-2024-8765", "RHSA-2026:52036", "2026-10-03T14:37:22Z", 30, "3 days")}
+	assertions.assert_equal_results(release_time_cve.deny, expected) with data.rule_data__runtime__.collector_data as scan
 		with data.rule_data.pipeline_intention as "release"
 		with data.config.policy.when_ns as _now
 		with input.component_name as "konflux-component-b"
+}
+
+test_cve_severity_and_rollout_metadata_before_and_after_effective_date if {
+	every now in [_now, time.parse_rfc3339_ns("2027-07-02T00:00:00Z")] {
+		recent := time.format([now, "UTC", "2006-01-02T15:04:05Z07:00"])
+		expired := time.format([time.add_date(now, 0, 0, -30), "UTC", "2006-01-02T15:04:05Z07:00"])
+		scan := _collector({"rhsa": {"CRITICAL": [
+			_advisory("recent", recent, ["CVE-2024-0001"]),
+			_advisory("expired", expired, ["CVE-2024-0002"]),
+		]}})
+		expected := {
+			_warning_result("CRITICAL", "CVE-2024-0001", "recent", recent, 30, "30 days"),
+			_result("CRITICAL", "CVE-2024-0002", "expired", expired, 30),
+		}
+		every pipeline in ["release", "production", "staging"] {
+			results := release_time_cve.deny with data.rule_data__runtime__.collector_data as scan
+				with data.rule_data.pipeline_intention as pipeline
+				with data.config.policy.when_ns as now
+				with input.component_name as "konflux-component-a"
+			assertions.assert_equal_results(results, expected)
+			every result in results {
+				assertions.assert_equal(result.effective_on, "2027-07-01T00:00:00Z")
+				assertions.assert_equal(result.collections, ["redhat", "redhat_security"])
+			}
+		}
+	}
 }
 
 test_data_validation_rollout_metadata if {
