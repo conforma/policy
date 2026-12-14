@@ -77,7 +77,7 @@ Available collections: `minimal`, `slsa3`, `redhat`, `redhat_security`, `redhat_
 
 ## Step 5: Set effective_on
 
-New deny rules MUST include `effective_on` with a future date (typically 2-4 weeks out)
+New deny/warn rules MUST include `effective_on` at least 56 days (8 weeks) in the future
 to provide a migration window. Without it, the rule enforces immediately on deployment.
 
 ## Step 6: Generate Docs
