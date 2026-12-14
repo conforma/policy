@@ -155,19 +155,21 @@ can contribute to.
 
 #### 3.2.1 Evaluation-time runtime data (`data.rule_data__runtime__`)
 
-**Source**: The release collector is expected to produce release-time advisory
-results, supplied to OPA by the evaluation caller through
-`data.rule_data__runtime__.collector_data`. The producer and CLI ingestion path
-are outside this repository; their integrity controls must be confirmed as part
-of rollout. This is a separate evaluation-time input, not another level in the
+**Source**: A release collector pipeline running the `cve` collector is expected
+to produce release-time advisory results, supplied to OPA by the evaluation caller
+through `data.rule_data__runtime__.collector_data`. The producer and CLI ingestion
+path are outside this repository; their integrity controls must be confirmed as
+part of rollout. This is a separate evaluation-time input, not another level in the
 configured rule-data precedence cascade. `lib.rule_data.runtime_data(key)` reads
 only this namespace, with no fallback to ECP ruleData, data bundles, or policy
 defaults. `release_time_cve` is its first release-gate consumer and reads advisory
-records grouped by severity under `collector_data.rhsa`. The collector collates
-advisories across the entire snapshot. CVE results are scoped to the evaluated
-component by requiring `input.component_name` to appear in an advisory's
-`components` list. Advisories shared by multiple components apply to each listed
-component; components absent from all advisory lists receive no CVE results.
+records grouped by severity under `collector_data.rhsa`. This package uses only
+the release-time scan; it does not fall back to the build-time scan in provenance.
+The collector collates advisories across the entire snapshot. CVE results are
+scoped to the evaluated component by requiring `input.component_name` to appear
+in an advisory's `components` list. Advisories shared by multiple components apply
+to each listed component; components absent from all advisory lists receive no
+CVE results.
 
 **Trust boundary and integrity assumptions**: Runtime data is untrusted input,
 not a verified build attestation. The policy does not authenticate the collector,
@@ -181,7 +183,7 @@ CVE violation without changing policy configuration. Component association also
 trusts the CLI-supplied `input.component_name` and the collector's component
 lists; matching those names does not itself prove image binding.
 
-**Validation and rollout behavior**: The single `runtime_data_format` deny
+**Collector validation**: The `release_time_cve.cve_collector_data_valid` deny
 reports missing or malformed runtime data by validating the raw namespace,
 rather than the empty-object fallback from `runtime_data()`. It requires an
 object namespace, `collector_data` and `rhsa` objects, and `CRITICAL` and
@@ -194,22 +196,67 @@ groups are accepted and participate in CVE enforcement. Other record metadata
 is allowed. The same deny requires `input.component_name` to be a non-empty
 string, preventing a missing or malformed name from silently bypassing CVE
 checks. Collector schema validation remains snapshot-wide, including records
-for other components. Malformed records may not produce an advisory-grace-period
-result, but they produce a format result instead of silently passing.
+for other components. Malformed records may not produce an advisory result,
+but they produce a format result instead of silently passing.
 
-Both the advisory and format rules are scoped to release/production/staging
-pipeline intentions and are initially non-blocking warnings, with
-`effective_on: 2027-07-01T00:00:00Z`. The date will be brought forward once the
-collector integration is stable. At that date missing and malformed required
-data become blocking alongside expired CVE grace periods; the temporary
-concession is warning-only enforcement, not silent acceptance.
+**Grace-period configuration**: `release_time_cve_leeway` uses the configured
+rule-data precedence cascade in Section 3.2, separately from runtime collector
+data. Defaults are 30 days for CRITICAL and 90 days for IMPORTANT. The selected
+configuration object is filtered to those two severities and merged over the
+hardcoded defaults. An empty object or a partial override therefore retains the
+default for each omitted severity, rather than assigning zero days. An explicit
+`0` is required for no grace period; missing entries do not fall through to
+lower-priority data sources.
+
+The `release_time_cve.rule_data_valid` deny validates the original configuration,
+not the filtered/merged object. It requires an object of non-negative integer
+day counts. Unknown keys produce schema warnings and are excluded from advisory
+evaluation; invalid types or negative values produce failure-severity results.
+Non-object configuration is not repaired into defaults and may suppress advisory
+results, but the validation rule reports it. There is no maximum day count, so
+an actor controlling this rule data can still postpone blocking indefinitely
+in practice (DP-4).
+
+**Advisory reporting and rollout**: With valid inputs,
+`release_time_cve.no_blocking_cves` emits a result for each applicable fixed CVE,
+including those still within grace. It sets result `severity` to `warning`
+within grace and `failure` at or after expiry; this is the policy result
+severity, not the CVE's CRITICAL/IMPORTANT
+classification. Warnings report remaining days rounded up. Expiry is computed
+from the advisory's RFC 3339 release timestamp plus the configured number of
+24-hour days, compared with `lib.time.effective_current_time_ns`. Zero days
+expires as soon as the fix is released. Advisory dates and the CLI-supplied
+effective time therefore both influence whether a CVE is blocking (see LE-2).
+
+An invalid per-severity `release_time_cve_leeway` value, such as
+`{"CRITICAL": "30"}` (a string rather than an integer), is not replaced by the
+default. Grace-period arithmetic becomes undefined for that severity, suppressing
+the affected Critical CVE results even though `release_time_cve.rule_data_valid`
+emits a configuration validation result. Operators must not assume that a
+configuration warning during rollout includes the affected CVEs; correct the
+configuration and re-evaluate to obtain those results.
+
+The advisory and collector-validation rules run only for `release`, `production`,
+and `staging` pipeline intentions. Grace-period configuration validation is not
+pipeline-intention-gated and also belongs to the `policy_data` collection; all
+three rules belong to `redhat` and `redhat_security`. All retain
+`effective_on: 2027-07-01T00:00:00Z`. Before that date the CLI demotes failure
+results to non-blocking warnings for rollout. Once effective, expired grace
+periods and failure-severity validation results become blocking, while CVEs
+still within grace remain warnings. The date is intended to be brought forward
+once collector integration is stable. Warning-only rollout does not mean that
+missing or malformed data is silently accepted.
 
 **Required rollout follow-up**: Before blocking enforcement, confirm the
 producer, injection-path ownership, image binding, and freshness guarantees.
-Policy tests cover missing data, malformed records, and valid empty results;
-end-to-end collector/CLI tests must also establish that failed or incomplete
-collection cannot be presented as a successful empty result. Schema validation
-cannot prove collection success, completeness, authenticity, or freshness.
+Policy tests cover missing data, malformed records, valid empty results,
+default/partial/zero-day configuration, exact expiry boundaries, component
+scoping, and result severity and rollout metadata before and after the effective
+date. End-to-end collector/CLI tests must also establish that failed or
+incomplete collection cannot be presented as a successful empty result and that
+the CLI honors both dynamic result severity and the rollout date. Schema
+validation cannot prove collection success, completeness, authenticity, or
+freshness.
 
 ### 3.3 Trusted task data (`data.trusted_tasks`, `trusted_task_rules`)
 
@@ -370,14 +417,14 @@ developer. See CLI threat model IV-4 for the Snapshot trust model.
 | DP-1 | **Rule data override via influenceable data source**: attacker adds permissive entries to `rule_data_custom` via a data source they can influence (e.g., a git repo referenced in the ECP). | High: weakens thresholds, expands trusted lists. | Low at release gate (SRE controls ECP and data sources), Medium at integration gate. | The `rule_data.get()` priority chain means `rule_data__configuration__` takes precedence. Custom data can only override if higher-priority keys are absent. |
 | DP-2 | **Trusted task injection via ruleData**: attacker adds entries to `trusted_tasks` or `trusted_task_rules` in ruleData to mark malicious task bundles as trusted. For `trusted_task_rules`, the allow/deny set comes exclusively from `lib_rule_data("trusted_task_rules")`, so injected allow rules directly widen the trusted set. | Critical: malicious build tasks treated as trusted, undermining provenance guarantees. | Low at release gate (SRE controls ECP), Medium at integration gate. | Structural schema validation and `sigstore.validate` check configured allow-rule identities; at evaluation, a matching signed OCI-bundle rule requires a digest-pinned bundle to pass `ec.sigstore.verify_image`. This gate applies only when `signing_identity` is present (Git tasks are exempt); an attacker who controls ruleData can add an unsigned pattern-only allow rule or choose an identity they control. For legacy `trusted_tasks`, `object.union(data.trusted_tasks, lib_rule_data("trusted_tasks"))` lets ruleData extend or override the system allowlist. Deny rules take precedence, but originate from the same ruleData and help only when the attacker cannot edit it. |
 | DP-3 | **Config namespace injection**: attacker injects new keys into `data.config.*` via OPA deep merge, adding fields not present in the CLI's config structs. | High: can alter sigstore verification behavior or introduce unexpected config. | Medium: requires the ECP to reference a data source the attacker can contribute to. | The CLI serializes a fixed set of config fields. OPA merge can only add new keys, not override existing ones. But any field consumed by a builtin but not serialized by the CLI becomes an injection vector. |
-| DP-4 | **Unbounded numeric rule data**: attacker manipulates `cve_leeway` values or `task_expiry_warning_days` to grant extended grace periods. | High: known critical CVEs or expired tasks pass the release gate. | Low at release gate, Medium at integration gate. | Leeway computation trusts configured values without upper-bound enforcement. `task_expiry_warning_days` has schema validation for type (integer, minimum 0) but no maximum. |
+| DP-4 | **Unbounded numeric rule data**: attacker manipulates `cve_leeway`, `release_time_cve_leeway`, or `task_expiry_warning_days` to grant extended grace periods. | High: known critical CVEs or expired tasks pass the release gate. | Low at release gate, Medium at integration gate. | No upper-bound enforcement. `release_time_cve_leeway` and `task_expiry_warning_days` have schema validation for type (integer, minimum 0) but no maximum. Release-time CVEs within grace remain visible as warnings, but a very large configured value can postpone blocking indefinitely in practice. |
 
 ### 4.3 Logic Errors
 
 | ID | Threat | Impact | Likelihood | Existing Mitigation |
 |----|--------|--------|------------|---------------------|
 | LE-1 | **Implicit pass from Rego semantics**: a rule with an unmet precondition produces no output, which OPA treats as "no violation". This is inherent to Rego's design and the primary logic-class risk. | High: silent pass for unexpected input shapes. | Medium: new rules are at risk of this unless the author explicitly follows the guard-rule pattern. | Some packages implement guard rules (e.g., `test_data_found`, `base_image_info_found`). Pattern is not formally documented or enforced by linting or CI. |
-| LE-2 | **`effective_on` time manipulation**: rule annotations with `effective_on` dates cause new rules to be demoted from deny to warn until the date arrives. The CLI's `--effective-time` flag controls what "now" means. At the integration gate, the developer sets this. | Medium: time-gated security rules silently demoted. | Medium at integration gate, Low at release gate. | At the release gate, `EFFECTIVE_TIME` defaults to "now" and is controlled by the pipeline definition. `--allow-past-effective-time` defaults to false in the CLI. |
+| LE-2 | **Effective-time manipulation**: rule annotations with `effective_on` dates cause new rules to be demoted from deny to warn until the date arrives. The CLI's `--effective-time` flag controls what "now" means, including release-time CVE grace-period warning/failure selection. At the integration gate, the developer sets this. | Medium: time-gated security rules demoted or CVE grace periods extended. | Medium at integration gate, Low at release gate. | At the release gate, `EFFECTIVE_TIME` defaults to "now" and is controlled by the pipeline definition. `--allow-past-effective-time` defaults to false in the CLI. |
 | LE-3 | **Collection membership gap**: rule collection membership is declared in OPA annotations. A rule accidentally omitted from a collection (e.g., `@redhat_security`) will never run when that collection is selected. | High: security rule silently excluded from enforcement. | Low: code review process exists, and the repo recently added 18 rules to `redhat_security`. | Collection stub packages exist for CI. Annotation consistency checked by `checks/annotations.rego`. No automated exhaustive check that every security-relevant deny rule is in the right collections. |
 | LE-4 | **Trusted task rule precedence confusion**: within the rules system, allow and deny rules from the named groups in `lib_rule_data("trusted_task_rules")` are flattened into single `allow` and `deny` lists in `_trusted_task_rules_data`. A task is trusted only if it matches an allow rule and matches no deny rule. | Medium: overlapping allow and deny patterns across ruleData groups could interact unexpectedly depending on pattern specificity. | Low: deny is checked first in `is_trusted_task_rules` (a deny match blocks trust regardless of allow matches). | `_task_matches_deny_rule` is evaluated before `_task_matches_allow_rule`, so deny takes precedence. This is correct but not obviously documented. |
 
@@ -448,8 +495,10 @@ developer. See CLI threat model IV-4 for the Snapshot trust model.
 7. **Runtime advisory data rollout (before 2027-07-01)**: confirm the release
    collector/CLI ownership and integrity contract described in Section 3.2.1.
    Required-data and advisory validation are implemented, initially as warnings.
-   Verify end-to-end collection failure reporting, image binding, and freshness
-   before bringing forward the shared enforcement date.
+   Verify end-to-end collection failure reporting, image binding, freshness, and
+   CLI handling of dynamic result severity alongside `effective_on` before
+   bringing forward the shared enforcement date. CVEs within grace must remain
+   warnings after that date, while expired CVEs and invalid required data block.
 
 ## 7. Provenance
 
@@ -458,6 +507,7 @@ developer. See CLI threat model IV-4 for the Snapshot trust model.
 | **Author** | Stefano Pentassuglia, with AI assistance |
 | **Date** | 2026-08-06 |
 | **Sources** | Policy repo source code (commit `5713903f` on `main`): `policy/lib/rule_data/rule_data.rego`, `policy/lib/sigstore/sigstore.rego`, `policy/lib/oci/oci.rego`, `policy/lib/intoto/trust.rego`, `policy/lib/tekton/trusted.rego`, `policy/lib/volatile/volatile_config.rego`, `policy/release/lib/attestations.rego`, `.github/workflows/push-bundles.yaml`, `hack/update-bundles.sh`. CLI threat model (conforma/cli PR #3466, EC-2001). EC-1807 red team investigation context. |
+| **Release-time CVE update sources** | `policy/release/release_time_cve/` (policy and tests), `policy/lib/rule_data/rule_data.rego`, `policy/lib/metadata/metadata.rego`, and `policy/lib/time/time.rego`, reviewed at commit `ccb611c7`. |
 | **Methodology** | 8-section schema from wg-agentic-sdlc. Systematic review of entry points, data flow through `lib/rule_data`, `lib/sigstore`, `lib/tekton/trusted`, `lib/intoto/trust`, and all `policy/release/` packages. |
 | **Scope** | conforma/policy repository: Rego rules, rule data, OCI bundle distribution, test infrastructure. Excludes CLI internals (covered by EC-2001), Konflux platform infrastructure, and custom user Rego. |
 
@@ -493,7 +543,8 @@ developer. See CLI threat model IV-4 for the Snapshot trust model.
    security-focused consumers. (Addresses LE-3.)
 
 5. **Upper bounds on attacker-influenced numerics**: add ceiling validation for
-   `cve_leeway` days, `task_expiry_warning_days`, and similar numeric rule data.
+   `cve_leeway` and `release_time_cve_leeway` days, `task_expiry_warning_days`,
+   and similar numeric rule data.
    Without upper bounds, an attacker who can influence rule data can set
    arbitrarily large grace periods. (Addresses DP-4.)
 
