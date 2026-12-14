@@ -42,6 +42,12 @@ opa check --strict path/to/file.rego  # Parse/type-check a single Rego file (mat
 
 Every policy rule requires METADATA annotations. Missing or malformed annotations fail `make conventions-check`.
 
+**Name checks for the desired success condition.** When adding a new `deny` or `warn` policy check,
+its METADATA `title` and `custom.short_name` must describe the desired success condition, not the
+violation that triggers the rule. For example, use `title: No foo blockers` and
+`short_name: no_foo_blockers`, not `title: Foo blockers found` and `short_name: foo_blockers_found`.
+The `failure_msg` should describe the violation.
+
 ```rego
 # METADATA
 # title: Short rule name
