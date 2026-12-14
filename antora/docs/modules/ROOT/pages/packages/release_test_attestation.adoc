@@ -109,7 +109,7 @@ Confirm the expected rule data keys have been provided in the expected format. T
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `%s`
 * Code: `test_attestation.rule_data_provided_v2`
-* Effective from: `2027-01-11T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/test_attestation/test_attestation.rego#L419[Source, window="_blank"]
 
 [#test_attestation__test_data_found]
@@ -135,7 +135,7 @@ Ensure every signature-verified test-result attestation provides a valid RFC 333
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `Test attestation is missing a valid RFC 3339 timestamp`
 * Code: `test_attestation.test_timestamp_found`
-* Effective from: `2027-01-15T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/test_attestation/test_attestation.rego#L177[Source, window="_blank"]
 
 [#test_attestation__test_identity_found]
@@ -148,7 +148,7 @@ Ensure every test-result attestation provides a non-empty string in predicate.co
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `Test attestation is missing a valid configuration name`
 * Code: `test_attestation.test_identity_found`
-* Effective from: `2027-01-15T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/test_attestation/test_attestation.rego#L152[Source, window="_blank"]
 
 [#test_attestation__subject_mismatch]

@@ -26,7 +26,7 @@ Confirm that the pipeline definition has the kind "Pipeline".
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `Unexpected kind '%s' for pipeline definition`
 * Code: `basic.expected_kind_v2`
-* Effective from: `2027-01-11T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/pipeline/basic/basic.rego#L30[Source, window="_blank"]
 
 [#basic__input_format]
@@ -37,5 +37,5 @@ Confirm the pipeline definition is a JSON/YAML object.
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `Pipeline definition must be a JSON/YAML object`
 * Code: `basic.input_format`
-* Effective from: `2027-01-11T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/pipeline/basic/basic.rego#L45[Source, window="_blank"]

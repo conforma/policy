@@ -45,7 +45,7 @@ _all_associated_test_attestations contains statement if {
 	statement := associated.statement
 }
 
-_test_identity_effective_on := time.parse_rfc3339_ns("2027-01-15T00:00:00Z")
+_test_identity_effective_on := time.parse_rfc3339_ns("2027-02-15T00:00:00Z")
 
 # Preserve the pre-existing "unknown test" result checks during the migration
 # window for the new identity requirement. Once that requirement is effective,
@@ -166,7 +166,7 @@ warn contains result if {
 #   - redhat_security
 #   depends_on:
 #   - attestation_type.known_attestation_type
-#   effective_on: 2027-01-15T00:00:00Z
+#   effective_on: 2027-02-15T00:00:00Z
 #
 deny contains result if {
 	some statement in _all_associated_test_attestations
@@ -191,7 +191,7 @@ deny contains result if {
 #   - redhat_security
 #   depends_on:
 #   - attestation_type.known_attestation_type
-#   effective_on: 2027-01-15T00:00:00Z
+#   effective_on: 2027-02-15T00:00:00Z
 #
 deny contains result if {
 	some statement in _all_associated_test_attestations
@@ -433,7 +433,7 @@ deny contains result if {
 #   - redhat
 #   - redhat_security
 #   - policy_data
-#   effective_on: 2027-01-11T00:00:00Z
+#   effective_on: 2027-02-15T00:00:00Z
 #
 deny contains result if {
 	some e in _rule_data_errors_v2

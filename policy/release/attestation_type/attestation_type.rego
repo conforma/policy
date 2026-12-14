@@ -49,7 +49,7 @@ deny contains result if {
 #   rejection when the _type field is missing.
 # custom:
 #   short_name: known_attestation_type_v2
-#   effective_on: 2027-01-11T00:00:00Z
+#   effective_on: 2027-02-15T00:00:00Z
 #   failure_msg: Unknown or missing attestation type '%v'
 #   solution: >-
 #     Make sure the "_type" field in the attestation is supported. Supported types are configured
@@ -107,7 +107,7 @@ deny contains result if {
 #   - redhat_rpms
 #   - policy_data
 #   - redhat_security
-#   effective_on: 2027-01-11T00:00:00Z
+#   effective_on: 2027-02-15T00:00:00Z
 #
 deny contains result if {
 	some error in _rule_data_errors_v2

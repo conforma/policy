@@ -34,7 +34,7 @@ deny contains result if {
 # custom:
 #   short_name: expected_kind_v2
 #   failure_msg: Unexpected kind '%s' for pipeline definition
-#   effective_on: 2027-01-11T00:00:00Z
+#   effective_on: 2027-02-15T00:00:00Z
 #
 deny contains result if {
 	kind := object.get(input, "kind", "")
@@ -49,7 +49,7 @@ deny contains result if {
 # custom:
 #   short_name: input_format
 #   failure_msg: Pipeline definition must be a JSON/YAML object
-#   effective_on: 2027-01-11T00:00:00Z
+#   effective_on: 2027-02-15T00:00:00Z
 #
 deny contains result if {
 	not is_object(input)

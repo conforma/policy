@@ -47,5 +47,5 @@ Confirm that a Task implementing the Trusted Artifacts pattern declares its work
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `The Task %q defines a malformed spec.workspaces, expecting a list`
 * Code: `trusted_artifacts.workspaces_format`
-* Effective from: `2027-01-11T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/task/trusted_artifacts/trusted_artifacts.rego#L69[Source, window="_blank"]

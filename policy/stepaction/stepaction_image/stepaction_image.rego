@@ -44,7 +44,7 @@ deny contains result if {
 #   Missing or non-object spec values and missing or wrong-typed image values are rejected.
 # custom:
 #   short_name: accessible_v2
-#   effective_on: 2027-01-11T00:00:00Z
+#   effective_on: 2027-02-15T00:00:00Z
 #   failure_msg: Image ref %v is missing or inaccessible
 #   solution: >-
 #     Make sure the container image used in the StepAction is pushed to the registry and that it
@@ -94,7 +94,7 @@ deny contains result if {
 #   Missing or non-object spec values and missing or wrong-typed image values are rejected.
 # custom:
 #   short_name: permitted_v2
-#   effective_on: 2027-01-11T00:00:00Z
+#   effective_on: 2027-02-15T00:00:00Z
 #   failure_msg: Image ref %v is missing or disallowed
 #   solution: >-
 #     Make sure the container image used comes from an approved registry.
@@ -145,7 +145,7 @@ deny contains result if {
 #     'allowed_step_image_registry_prefixes' that contains a list of approved registries.
 #   collections:
 #   - redhat_security
-#   effective_on: 2027-01-11T00:00:00Z
+#   effective_on: 2027-02-15T00:00:00Z
 #
 deny contains result if {
 	some e in _rule_data_errors_v2

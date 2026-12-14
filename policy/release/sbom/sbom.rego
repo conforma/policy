@@ -74,7 +74,7 @@ deny contains result if {
 #   - policy_data
 #   - redhat_rpms
 #   - redhat_security
-#   effective_on: 2027-01-11T00:00:00Z
+#   effective_on: 2027-02-15T00:00:00Z
 #
 deny contains result if {
 	some error in lib.sbom.rule_data_errors_v2

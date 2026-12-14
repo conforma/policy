@@ -36,7 +36,7 @@ deny contains result if {
 # custom:
 #   short_name: required_v2
 #   failure_msg: '%s'
-#   effective_on: 2027-01-11T00:00:00Z
+#   effective_on: 2027-02-15T00:00:00Z
 #
 deny contains result if {
 	some task in tkn_bundle.tasks
@@ -69,7 +69,7 @@ deny contains result if {
 #   short_name: rule_data_provided_v2
 #   failure_msg: '%s'
 #   solution: If provided, ensure the rule data is in the expected format.
-#   effective_on: 2027-01-11T00:00:00Z
+#   effective_on: 2027-02-15T00:00:00Z
 #
 deny contains result if {
 	some e in _rule_data_errors_v2

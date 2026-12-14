@@ -76,7 +76,7 @@ deny contains result if {
 # custom:
 #   short_name: workspaces_format
 #   failure_msg: The Task %q defines a malformed spec.workspaces, expecting a list
-#   effective_on: 2027-01-11T00:00:00Z
+#   effective_on: 2027-02-15T00:00:00Z
 #   collections:
 #   - redhat_security
 #

@@ -42,7 +42,7 @@ Confirm schedule rule data keys use the expected formats. `disallowed_dates` mus
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `%s`
 * Code: `schedule.rule_data_provided_v2`
-* Effective from: `2027-01-11T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/schedule/schedule.rego#L101[Source, window="_blank"]
 
 [#schedule__weekday_restriction]

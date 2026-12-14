@@ -83,7 +83,7 @@ test_task_image_missing_v2 if {
 	assertions.assert_equal({r.code | some r in results}, {"step_images.step_images_accessible_v2"})
 	some result in results
 	result.term == "noname/noversion"
-	result.effective_on == "2027-01-11T00:00:00Z"
+	result.effective_on == "2027-02-15T00:00:00Z"
 
 	adverse := json.patch(task, [{"op": "replace", "path": "/spec/steps/0/image", "value": "registry.io/repository/not_ok:1"}])
 	adverse_results := step_images.deny with input as adverse with ec.oci.image_manifest as mock_image_manifest

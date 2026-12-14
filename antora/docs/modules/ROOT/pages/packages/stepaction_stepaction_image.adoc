@@ -30,7 +30,7 @@ Confirm the StepAction has a nonempty string spec.image reference from an allowe
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `Image ref %v is missing or disallowed`
 * Code: `stepaction_image.permitted_v2`
-* Effective from: `2027-01-11T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/stepaction/stepaction_image/stepaction_image.rego#L90[Source, window="_blank"]
 
 [#stepaction_image__accessible]
@@ -55,7 +55,7 @@ Confirm the StepAction has a nonempty string spec.image reference that is access
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `Image ref %v is missing or inaccessible`
 * Code: `stepaction_image.accessible_v2`
-* Effective from: `2027-01-11T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/stepaction/stepaction_image/stepaction_image.rego#L40[Source, window="_blank"]
 
 [#stepaction_image__rule_data]
@@ -80,5 +80,5 @@ Confirm the `allowed_step_image_registry_prefixes` rule data is provided. Unlike
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `%s`
 * Code: `stepaction_image.rule_data_v2`
-* Effective from: `2027-01-11T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/stepaction/stepaction_image/stepaction_image.rego#L134[Source, window="_blank"]

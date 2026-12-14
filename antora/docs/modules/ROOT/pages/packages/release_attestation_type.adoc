@@ -43,7 +43,7 @@ Confirm each selected PipelineRun statement has a known attestation type, includ
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `Unknown or missing attestation type '%v'`
 * Code: `attestation_type.known_attestation_type_v2`
-* Effective from: `2027-01-11T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/attestation_type/attestation_type.rego#L45[Source, window="_blank"]
 
 [#attestation_type__known_attestation_types_provided]
@@ -68,7 +68,7 @@ Confirm the `known_attestation_types` rule data was provided in the expected for
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `%s`
 * Code: `attestation_type.known_attestation_types_provided_v2`
-* Effective from: `2027-01-11T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/attestation_type/attestation_type.rego#L94[Source, window="_blank"]
 
 [#attestation_type__pipelinerun_attestation_found]

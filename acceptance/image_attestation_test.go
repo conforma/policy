@@ -75,7 +75,7 @@ func TestImageAttestationFields(t *testing.T) {
 					}
 					for _, tc := range cases {
 						t.Run(tc.name, func(t *testing.T) {
-							r := imageAttestationReport(t, check.policy, selector, check.input(tc.value, tc.present), data, "2027-01-11T00:00:01Z")
+							r := imageAttestationReport(t, check.policy, selector, check.input(tc.value, tc.present), data, "2027-02-15T00:00:01Z")
 							assertImageAttestationCode(t, r, check.code, tc.rejected, false)
 						})
 					}
@@ -83,7 +83,7 @@ func TestImageAttestationFields(t *testing.T) {
 						t.Run("missing-spec", func(t *testing.T) {
 							doc := stepActionImageInput(nil, false)
 							delete(doc, "spec")
-							r := imageAttestationReport(t, check.policy, selector, doc, data, "2027-01-11T00:00:01Z")
+							r := imageAttestationReport(t, check.policy, selector, doc, data, "2027-02-15T00:00:01Z")
 							assertImageAttestationCode(t, r, check.code, true, false)
 						})
 						for _, tc := range []struct {
@@ -99,7 +99,7 @@ func TestImageAttestationFields(t *testing.T) {
 							t.Run("non-object-spec/"+tc.name, func(t *testing.T) {
 								doc := stepActionImageInput(nil, false)
 								doc["spec"] = tc.value
-								r := imageAttestationReport(t, check.policy, selector, doc, data, "2027-01-11T00:00:01Z")
+								r := imageAttestationReport(t, check.policy, selector, doc, data, "2027-02-15T00:00:01Z")
 								assertImageAttestationCode(t, r, check.code, true, false)
 							})
 						}
@@ -107,7 +107,7 @@ func TestImageAttestationFields(t *testing.T) {
 				})
 			}
 			// The CLI makes a failure effective strictly after its timestamp.
-			for _, when := range []string{"2027-01-10T00:00:00Z", "2027-01-11T00:00:00Z"} {
+			for _, when := range []string{"2027-02-14T00:00:00Z", "2027-02-15T00:00:00Z"} {
 				t.Run("migration-warning/"+when, func(t *testing.T) {
 					r := imageAttestationReport(t, check.policy, check.code, check.input(nil, false), data, when)
 					assertImageAttestationCode(t, r, check.code, false, true)
@@ -115,7 +115,7 @@ func TestImageAttestationFields(t *testing.T) {
 			}
 			t.Run("legacy-adverse-control", func(t *testing.T) {
 				legacy := strings.TrimSuffix(check.code, "_v2")
-				r := imageAttestationReport(t, check.policy, legacy, check.input(check.adverse, true), data, "2027-01-11T00:00:01Z")
+				r := imageAttestationReport(t, check.policy, legacy, check.input(check.adverse, true), data, "2027-02-15T00:00:01Z")
 				assertImageAttestationCode(t, r, legacy, true, false)
 			})
 		})
@@ -125,9 +125,9 @@ func TestImageAttestationFields(t *testing.T) {
 	statement := v1["attestations"].([]any)[0].(map[string]any)["statement"].(map[string]any)
 	statement["predicateType"] = slsaProvenanceV1
 	statement["predicate"] = map[string]any{"buildDefinition": map[string]any{"buildType": tektonBuildType}}
-	r := imageAttestationReport(t, "release", "attestation_type", v1, data, "2027-01-11T00:00:01Z")
+	r := imageAttestationReport(t, "release", "attestation_type", v1, data, "2027-02-15T00:00:01Z")
 	assertImageAttestationCode(t, r, "attestation_type.known_attestation_type_v2", false, false)
-	r = imageAttestationReport(t, "release", "attestation_type", map[string]any{"attestations": []any{}}, data, "2027-01-11T00:00:01Z")
+	r = imageAttestationReport(t, "release", "attestation_type", map[string]any{"attestations": []any{}}, data, "2027-02-15T00:00:01Z")
 	assertImageAttestationCode(t, r, "attestation_type.pipelinerun_attestation_found", true, false)
 }
 
@@ -172,7 +172,7 @@ func TestImageAttestationDigestWarnings(t *testing.T) {
 						{"valid-digest", tag + "@" + digest, false},
 					} {
 						t.Run(tc.name, func(t *testing.T) {
-							r := imageAttestationReport(t, check.policy, selector, check.input(tc.ref), data, "2027-01-11T00:00:01Z")
+							r := imageAttestationReport(t, check.policy, selector, check.input(tc.ref), data, "2027-02-15T00:00:01Z")
 							assertImageAttestationCode(t, r, check.code, false, tc.warning)
 						})
 					}

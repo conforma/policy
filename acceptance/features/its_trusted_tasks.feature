@@ -24,7 +24,7 @@ Feature: Trusted tasks in Integration Test Service PipelineRuns
                 ]
             }
             """
-        And an effective time of "2027-01-16T00:00:00Z"
+        And an effective time of "2027-02-15T00:00:01Z"
 
     Scenario: A required test task is trusted when every task in its SLSA v1 provenance is trusted
         Given a sample policy input "its-fully-trusted"

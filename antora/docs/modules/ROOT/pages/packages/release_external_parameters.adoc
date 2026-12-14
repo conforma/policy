@@ -40,7 +40,7 @@ Confirm the `pipeline_run_params` rule data was provided in the expected format.
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `%s`
 * Code: `external_parameters.pipeline_run_params_provided_v2`
-* Effective from: `2027-01-11T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/external_parameters/external_parameters.rego#L59[Source, window="_blank"]
 
 [#external_parameters__restrict_shared_volumes]

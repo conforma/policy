@@ -30,7 +30,7 @@ Verify the prefetch-dependencies task in the PipelineRun attestation was not inv
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `Task '%s' was invoked with an insecure or malformed mode parameter`
 * Code: `prefetch_dependencies.mode_not_permissive_v2`
-* Effective from: `2027-01-11T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/prefetch_dependencies/prefetch_dependencies.rego#L44[Source, window="_blank"]
 
 [#prefetch_dependencies__package_registry_proxy_enabled]

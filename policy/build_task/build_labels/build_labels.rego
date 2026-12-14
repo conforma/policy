@@ -37,7 +37,7 @@ deny contains result if {
 # custom:
 #   short_name: build_type_label_set_v2
 #   failure_msg: The required build label '%s' is missing
-#   effective_on: 2027-01-11T00:00:00Z
+#   effective_on: 2027-02-15T00:00:00Z
 #   collections:
 #   - redhat_security
 #
