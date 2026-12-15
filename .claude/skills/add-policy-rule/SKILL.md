@@ -77,8 +77,9 @@ Available collections: `minimal`, `slsa3`, `redhat`, `redhat_security`, `redhat_
 
 ## Step 5: Set effective_on
 
-New deny rules MUST include `effective_on` with a future date (typically 2-4 weeks out)
-to provide a migration window. Without it, the rule enforces immediately on deployment.
+New deny rules MUST include `effective_on` with an RFC3339 date **at least 56 days (8 weeks) in the future**.
+The `new-policy-lead-time-check` CI step enforces this minimum. Without `effective_on`, the rule
+enforces immediately on deployment.
 
 ## Step 6: Generate Docs
 
