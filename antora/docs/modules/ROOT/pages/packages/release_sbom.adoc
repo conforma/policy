@@ -30,7 +30,7 @@ Confirm the `disallowed_packages` and `disallowed_attributes` rule data were pro
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `%s`
 * Code: `sbom.disallowed_packages_provided_v2`
-* Effective from: `2027-01-11T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/sbom/sbom.rego#L58[Source, window="_blank"]
 
 [#sbom__found]

@@ -57,7 +57,7 @@ deny contains result if {
 #   collections:
 #   - redhat
 #   - redhat_security
-#   effective_on: 2027-01-11T00:00:00Z
+#   effective_on: 2027-02-15T00:00:00Z
 #   depends_on:
 #   - attestation_type.known_attestation_type
 #

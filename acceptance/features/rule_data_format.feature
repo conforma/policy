@@ -23,7 +23,7 @@ Feature: Rule data format rules
                 ]
             }
             """
-        And an effective time of "2027-01-12T00:00:00Z"
+        And an effective time of "2027-02-15T00:00:01Z"
         When input is validated
         Then there should be violations with "labels.rule_data_provided_v2" code in the result
         And there should be no violations with "labels.rule_data_provided" code in the result
@@ -79,7 +79,7 @@ Feature: Rule data format rules
                 ]
             }
             """
-        And an effective time of "2027-01-12T00:00:00Z"
+        And an effective time of "2027-02-15T00:00:01Z"
         When input is validated
         Then there should be violations with "sbom.disallowed_packages_provided_v2" code in the result
         And there should be no violations with "sbom.disallowed_packages_provided" code in the result
@@ -107,7 +107,7 @@ Feature: Rule data format rules
                 ]
             }
             """
-        And an effective time of "2027-01-12T00:00:00Z"
+        And an effective time of "2027-02-15T00:00:01Z"
         When input is validated
         Then there should be violations with "results.rule_data_provided_v2" code in the result
         And there should be no violations with "results.rule_data_provided" code in the result

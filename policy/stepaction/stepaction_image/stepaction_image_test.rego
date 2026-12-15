@@ -276,7 +276,7 @@ test_stepaction_image_missing_v2 if {
 	assertions.assert_equal({r.code | some r in results}, {"stepaction_image.accessible_v2", "stepaction_image.permitted_v2"})
 	every result in results {
 		result.term == "noname/noversion"
-		result.effective_on == "2027-01-11T00:00:00Z"
+		result.effective_on == "2027-02-15T00:00:00Z"
 	}
 }
 
@@ -288,7 +288,7 @@ test_stepaction_image_no_spec_v2 if {
 	assertions.assert_equal({r.code | some r in results}, {"stepaction_image.accessible_v2", "stepaction_image.permitted_v2"})
 	every result in results {
 		result.term == "noname/noversion"
-		result.effective_on == "2027-01-11T00:00:00Z"
+		result.effective_on == "2027-02-15T00:00:00Z"
 	}
 }
 
@@ -299,7 +299,7 @@ test_stepaction_image_non_object_spec_v2 if {
 		assertions.assert_equal({r.code | some r in results}, {"stepaction_image.accessible_v2", "stepaction_image.permitted_v2"})
 		every result in results {
 			result.term == "noname/noversion"
-			result.effective_on == "2027-01-11T00:00:00Z"
+			result.effective_on == "2027-02-15T00:00:00Z"
 		}
 	}
 }

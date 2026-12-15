@@ -31,5 +31,5 @@ Confirm every existing Task step has a nonempty string image reference that is a
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `Step %d uses missing or inaccessible image ref '%v'`
 * Code: `step_images.step_images_accessible_v2`
-* Effective from: `2027-01-11T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/task/step_images/step_images.rego#L43[Source, window="_blank"]

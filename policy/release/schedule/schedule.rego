@@ -113,7 +113,7 @@ deny contains result if {
 #   collections:
 #   - redhat
 #   - policy_data
-#   effective_on: 2027-01-11T00:00:00Z
+#   effective_on: 2027-02-15T00:00:00Z
 #
 deny contains result if {
 	# (For this one let's do it always)

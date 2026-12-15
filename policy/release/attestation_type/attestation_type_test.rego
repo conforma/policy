@@ -118,7 +118,7 @@ test_selected_attestation_missing_type_v2 if {
 	results := attestation_type.deny with input.attestations as [missing]
 	assertions.assert_equal({r.code | some r in results}, {"attestation_type.known_attestation_type_v2"})
 	some result in results
-	result.effective_on == "2027-01-11T00:00:00Z"
+	result.effective_on == "2027-02-15T00:00:00Z"
 }
 
 test_selected_attestation_wrong_type_v2 if {

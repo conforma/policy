@@ -47,7 +47,7 @@ deny contains result if {
 #   Missing and wrong-typed image values are rejected.
 # custom:
 #   short_name: step_images_accessible_v2
-#   effective_on: 2027-01-11T00:00:00Z
+#   effective_on: 2027-02-15T00:00:00Z
 #   failure_msg: Step %d uses missing or inaccessible image ref '%v'
 #   solution: >-
 #     Make sure the container image used in each step of the Task is pushed to the

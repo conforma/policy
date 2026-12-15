@@ -30,7 +30,7 @@ Confirm the `allowed_step_image_registry_prefixes` rule data was provided, since
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `%s`
 * Code: `step_image_registries.step_image_registry_prefix_list_provided_v2`
-* Effective from: `2027-01-11T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/task/step_image_registries/step_image_registries.rego#L99[Source, window="_blank"]
 
 [#step_image_registries__step_images_permitted]
@@ -55,5 +55,5 @@ Confirm every existing Task step has a nonempty string image reference from an a
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `Step %d uses missing or disallowed image ref '%v'`
 * Code: `step_image_registries.step_images_permitted_v2`
-* Effective from: `2027-01-11T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/task/step_image_registries/step_image_registries.rego#L49[Source, window="_blank"]

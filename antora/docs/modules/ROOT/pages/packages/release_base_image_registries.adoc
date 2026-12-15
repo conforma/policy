@@ -30,7 +30,7 @@ Confirm that either the `allowed_registry_prefixes` or a `signing_identities` en
 * Rule type: [rule-type-indicator failure]#FAILURE#
 * FAILURE message: `%s`
 * Code: `base_image_registries.allowed_registries_provided_v2`
-* Effective from: `2027-01-11T00:00:00Z`
+* Effective from: `2027-02-15T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/base_image_registries/base_image_registries.rego#L104[Source, window="_blank"]
 
 [#base_image_registries__base_image_permitted]
