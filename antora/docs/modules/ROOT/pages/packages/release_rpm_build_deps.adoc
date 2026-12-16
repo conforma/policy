@@ -18,6 +18,17 @@ Builds have valid download locations for RPM build dependencies
 * Code: `rpm_build_deps.download_location_valid`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/rpm_build_deps/rpm_build_deps.rego#L15[Source, window="_blank"]
 
+[#rpm_build_deps__allowed_rpm_build_dependency_sources_format_v2]
+=== link:#rpm_build_deps__allowed_rpm_build_dependency_sources_format_v2[RPM dependency sources use anchored string patterns (v2)]
+
+The allowed_rpm_build_dependency_sources configuration is an array of strings containing anchored regular expression patterns.
+
+* Rule type: [rule-type-indicator failure]#FAILURE#
+* FAILURE message: `%s`
+* Code: `rpm_build_deps.allowed_rpm_build_dependency_sources_format_v2`
+* Effective from: `2027-03-15T00:00:00Z`
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/rpm_build_deps/rpm_build_deps.rego#L57[Source, window="_blank"]
+
 [#rpm_build_deps__allowed_rpm_build_dependency_sources_format]
 === link:#rpm_build_deps__allowed_rpm_build_dependency_sources_format[allowed_rpm_build_dependency_sources format]
 

@@ -57,6 +57,45 @@ deny contains result if {
 	result := metadata.result_helper_with_term(rego.metadata.chain(), [err.msg], err.purl)
 }
 
+# METADATA
+# title: Allowed Maven repositories are a non-empty string array (v2)
+# description: >-
+#   The allowed_maven_repositories configuration is a non-empty array of strings.
+# custom:
+#   short_name: policy_data_v2
+#   failure_msg: Policy data "%s" is not a non-empty array of repository strings
+#   solution: Provide allowed_maven_repositories as a non-empty array of strings.
+#   effective_on: 2027-03-15T00:00:00Z
+#   collections:
+#   - redhat_maven
+#   - redhat_security
+#   - policy_data
+deny contains result if {
+	key := "allowed_maven_repositories"
+	_is_invalid_data_v2(rule_data.get(key))
+	result := metadata.result_helper(rego.metadata.chain(), [key])
+}
+
+# METADATA
+# title: CycloneDX component PURLs are strings when present
+# description: >-
+#   Each component in a CycloneDX SBOM is an object. Its optional purl field
+#   contains a string when present.
+# custom:
+#   short_name: component_purl_is_string
+#   failure_msg: 'CycloneDX component is not an object or has a non-string PURL: %v'
+#   solution: Provide CycloneDX components as objects and use strings for any purl fields.
+#   effective_on: 2027-03-15T00:00:00Z
+#   collections:
+#   - redhat_maven
+#   - redhat_security
+deny contains result if {
+	some document in sbom.cyclonedx_sboms
+	some component in document.components
+	not _component_purl_is_valid(component)
+	result := metadata.result_helper(rego.metadata.chain(), [component])
+}
+
 _repo_url_errors contains err if {
 	some pkg in sbom.maven_packages
 	source := _get_effective_url(pkg.repository_url)
@@ -87,4 +126,19 @@ _is_invalid_data(val) if not is_array(val)
 _is_invalid_data(val) if {
 	is_array(val)
 	count(val) == 0
+}
+
+_is_invalid_data_v2(value) if {
+	_is_invalid_data(value)
+}
+
+_is_invalid_data_v2(value) if {
+	is_array(value)
+	some member in value
+	not is_string(member)
+}
+
+_component_purl_is_valid(component) if {
+	is_object(component)
+	is_string(object.get(component, "purl", ""))
 }
