@@ -21,6 +21,17 @@ The SLSA Provenance attestation for the image is inspected to ensure RPMs have b
 * Effective from: `2024-10-05T00:00:00Z`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/rpm_signature/rpm_signature.rego#L17[Source, window="_blank"]
 
+[#rpm_signature__result_format_v2]
+=== link:#rpm_signature__result_format_v2[RPM signature results have integer key counts (v2)]
+
+Every present RPMS_DATA result is an object containing a keys object with integer values.
+
+* Rule type: [rule-type-indicator failure]#FAILURE#
+* FAILURE message: `%s`
+* Code: `rpm_signature.result_format_v2`
+* Effective from: `2027-03-15T00:00:00Z`
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/rpm_signature/rpm_signature.rego#L79[Source, window="_blank"]
+
 [#rpm_signature__result_format]
 === link:#rpm_signature__result_format[Result format]
 
@@ -52,4 +63,4 @@ Confirm the expected `allowed_rpm_signature_keys` rule data key has been provide
 * FAILURE message: `%s`
 * Code: `rpm_signature.rule_data_provided_v2`
 * Effective from: `2027-02-15T00:00:00Z`
-* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/rpm_signature/rpm_signature.rego#L79[Source, window="_blank"]
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/rpm_signature/rpm_signature.rego#L96[Source, window="_blank"]

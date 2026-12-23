@@ -8,6 +8,32 @@ Each Maven package listed in an SBOM must specify the repository URL that it com
 
 == Rules Included
 
+[#maven_repos__policy_data_v2]
+=== link:#maven_repos__policy_data_v2[Allowed Maven repositories are a non-empty string array (v2)]
+
+The allowed_maven_repositories configuration is a non-empty array of strings.
+
+*Solution*: Provide allowed_maven_repositories as a non-empty array of strings.
+
+* Rule type: [rule-type-indicator failure]#FAILURE#
+* FAILURE message: `Policy data "%s" is not a non-empty array of repository strings`
+* Code: `maven_repos.policy_data_v2`
+* Effective from: `2027-03-15T00:00:00Z`
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/maven_repos/maven_repos.rego#L60[Source, window="_blank"]
+
+[#maven_repos__component_purl_is_string]
+=== link:#maven_repos__component_purl_is_string[CycloneDX component PURLs are strings when present]
+
+Each component in a CycloneDX SBOM is an object. Its optional purl field contains a string when present.
+
+*Solution*: Provide CycloneDX components as objects and use strings for any purl fields.
+
+* Rule type: [rule-type-indicator failure]#FAILURE#
+* FAILURE message: `CycloneDX component is not an object or has a non-string PURL: %v`
+* Code: `maven_repos.component_purl_is_string`
+* Effective from: `2027-03-15T00:00:00Z`
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/maven_repos/maven_repos.rego#L79[Source, window="_blank"]
+
 [#maven_repos__deny_unpermitted_urls]
 === link:#maven_repos__deny_unpermitted_urls[Known Repository URLs]
 

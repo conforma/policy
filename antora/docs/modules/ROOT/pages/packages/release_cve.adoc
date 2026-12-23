@@ -67,6 +67,19 @@ Confirm that CVE scan task results (Clair, TPA, or roxctl) are present in the SL
 * Code: `cve.cve_results_found`
 * https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/cve/cve.rego#L188[Source, window="_blank"]
 
+[#cve__clair_vulnerability_fields]
+=== link:#cve__clair_vulnerability_fields[Clair vulnerability records have valid field types]
+
+Clair vulnerability records are objects, and their normalized_severity and fixed_in_version fields contain strings when present.
+
+*Solution*: Ensure Clair vulnerability records contain correctly typed severity and fixed-version fields.
+
+* Rule type: [rule-type-indicator failure]#FAILURE#
+* FAILURE message: `%s`
+* Code: `cve.clair_vulnerability_fields`
+* Effective from: `2027-03-15T00:00:00Z`
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/cve/cve.rego#L243[Source, window="_blank"]
+
 [#cve__cve_warnings]
 === link:#cve__cve_warnings[Non-blocking CVE check]
 
@@ -114,4 +127,4 @@ Confirm the expected rule data keys have been provided in the expected format. T
 * FAILURE message: `%s`
 * Code: `cve.rule_data_provided_v2`
 * Effective from: `2027-02-15T00:00:00Z`
-* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/cve/cve.rego#L243[Source, window="_blank"]
+* https://github.com/conforma/policy/blob/{page-origin-refhash}/policy/release/cve/cve.rego#L265[Source, window="_blank"]
