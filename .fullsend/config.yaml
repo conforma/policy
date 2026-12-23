@@ -39,14 +39,7 @@ agents:
             runner:
                 GITHUB_SIGNED_COMMITS: 'true'
     - name: review
-      harness:
-        env:
-            runner:
-                REVIEW_FINDING_SEVERITY_THRESHOLD: high
-                REVIEW_SKIP_AUTHORS: app/renovate,app/red-hat-konflux
-            sandbox:
-                REVIEW_FINDING_SEVERITY_THRESHOLD: high
-                REVIEW_SKIP_AUTHORS: app/renovate,app/red-hat-konflux
+      source: customized/harness/review.yaml
     - name: retro
       harness:
         skills:
